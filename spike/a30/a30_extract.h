@@ -30,8 +30,24 @@ bool a30DataReady(const std::string& gameDir);
 // Returns the path to use as `source` for a30RunPspExtract, or "" if none.
 std::string a30FindPspAssets(const std::string& gameDir);
 
-// Converts the PSP asset source into gameDir/data. All output is written to a
-// temporary directory first and renamed into place only after validation, so
-// an interrupted run never leaves a half-written data/ folder. save.dat and
-// other files in gameDir are never touched.
+// Looks in gameDir for a GameMaker: Studio source project (*.project.gmx in
+// gameDir itself or a subfolder such as HotlineMiami.gmx/, or the PSP repo's
+// hotline-psp/data/gmx). Returns the folder containing the .project.gmx file,
+// or "" if none. Spaces and backslashes in resource paths are handled.
+std::string a30FindGmxAssets(const std::string& gameDir);
+
+// Finds either source: a GMX project is preferred when present (full-quality
+// original PNG/OGG assets), otherwise a PSP release zip or extracted data
+// folder. Returns "" if neither is present.
+std::string a30FindFirstRunAssets(const std::string& gameDir);
+
+// Converts a PSP asset source (release zip or extracted data folder) into
+// gameDir/data. All output is written to a temporary directory first and
+// renamed into place only after validation, so an interrupted run never
+// leaves a half-written data/ folder. save.dat and other files in gameDir are
+// never touched.
 A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);
+
+// Same as a30RunPspExtract, but accepts either a GMX project folder/project
+// file or a PSP asset source and chooses the matching converter.
+A30ExtractResult a30RunFirstRunExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);

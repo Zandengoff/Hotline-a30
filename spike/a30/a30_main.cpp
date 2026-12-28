@@ -513,7 +513,7 @@ void bootFailScreen(const std::string& error) {
   std::string e = error.empty() ? "Could not prepare the game data." : error;
   cv.wrap(28, 84, 2, kBootCream, e, 37, 4);
   cv.wrap(28, 224, 2, kBootDim,
-          "Put the PSP release zip from\ngithub.com/jorgechavezxyz/hotline-psp\nin the Hotline Miami folder, or\nprepare data on a PC with prep.sh,\nthen launch again.",
+          "Put the PSP release zip or the\nHotlineMiami.gmx source folder\n(HotlineMiami.project.gmx) in\nthe Hotline Miami folder, or\nprepare data on a PC with prep.sh,\nthen launch again.",
           37, 6);
   cv.text(28, 424, 2, kBootYellow, "PRESS ANY BUTTON TO QUIT.");
   bootPresent(cv);
@@ -932,11 +932,11 @@ int main(int argc, char** argv) {
 #endif
   );
 #if defined(HM_A30_SDL) && defined(HM_A30_GLES)
-  if (!hmr && !a30DataReady(data)) {
+  if (!hmr && !a30DataReady(".")) {
     if (!gfxA30Init()) { a30Log("A30: GL/window init failed for first-run setup\n"); logClose(); return 1; }
-    std::string src = a30FindPspAssets(".");
+    std::string src = a30FindFirstRunAssets(".");
     if (src.empty()) {
-      std::string msg = "No PSP game assets were found. Put HotlineMiami-PSP-v*.zip (from the Hotline Miami PSP project) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
+      std::string msg = "No game assets were found. Put the HotlineMiami.gmx source folder or the PSP release zip (HotlineMiami-PSP-v*.zip) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
       a30Log("first-run setup: %s\n", msg.c_str());
       bootFailScreen(msg);
       bootWaitButton();
@@ -946,7 +946,7 @@ int main(int argc, char** argv) {
     a30Log("first-run setup: source=%s\n", src.c_str());
     BootExtractUi ui;
     ui.update("Looking for game assets", 2, src.c_str());
-    A30ExtractResult er = a30RunPspExtract(".", src, &ui);
+    A30ExtractResult er = a30RunFirstRunExtract(".", src, &ui);
     if (!er.ok) {
       a30Log("first-run setup failed: %s\n", er.error.c_str());
       bootFailScreen(er.error);
@@ -955,7 +955,7 @@ int main(int argc, char** argv) {
       return 1;
     }
     a30Log("first-run setup complete: %s\n", er.sourceName.c_str());
-    if (!a30DataReady(data)) {
+    if (!a30DataReady(".")) {
       std::string msg = "Prepared data did not validate after extraction.";
       a30Log("first-run setup: %s\n", msg.c_str());
       bootFailScreen(msg);

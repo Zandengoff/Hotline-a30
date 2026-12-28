@@ -23,14 +23,14 @@ int main(int argc, char** argv) {
     return 2;
   }
   std::string dir = argv[1];
-  std::string src = argc > 2 ? argv[2] : a30FindPspAssets(dir);
+  std::string src = argc > 2 ? argv[2] : a30FindFirstRunAssets(dir);
   if (src.empty()) {
     std::fprintf(stderr, "no PSP asset source found in %s\n", dir.c_str());
     return 1;
   }
   std::fprintf(stderr, "source: %s\n", src.c_str());
   PrintUi ui;
-  A30ExtractResult r = a30RunPspExtract(dir, src, &ui);
+  A30ExtractResult r = a30RunFirstRunExtract(dir, src, &ui);
   if (!r.ok) {
     std::fprintf(stderr, "FAIL: %s\n", r.error.c_str());
     return 1;

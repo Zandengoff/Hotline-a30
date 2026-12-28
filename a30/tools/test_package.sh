@@ -124,11 +124,11 @@ grep -q "game data has not been prepared" "$T/nodata.out" && fail "launcher stil
 [ ! -e "$T/nodata/Hotline Miami/data" ] || fail "launcher created data dir"
 ok "Hotline Miami.sh starts hotel-a30 data even when data/ is missing (first-run setup handles it)"
 
-echo "== [6/6] first-run extraction from a PSP release zip =="
-if [ -n "${HOTLINE_PSP_ZIP:-}" ] && [ -f "$HOTLINE_PSP_ZIP" ]; then
-	sh "$HERE/test_first_run.sh" "$HOTLINE_PSP_ZIP"
+echo "== [6/6] first-run extraction (PSP zip and/or GMX project) =="
+if { [ -n "${HOTLINE_PSP_ZIP:-}" ] && [ -f "$HOTLINE_PSP_ZIP" ]; } || [ -f "$GMX/HotlineMiami.project.gmx" ]; then
+	sh "$HERE/test_first_run.sh" ${HOTLINE_PSP_ZIP:+"$HOTLINE_PSP_ZIP"} "$GMX"
 else
-	echo "SKIP: set HOTLINE_PSP_ZIP=/path/to/HotlineMiami-PSP-v1.3.zip to run the first-run extraction test"
+	echo "SKIP: no PSP zip or upstream GMX project available"
 fi
 
 echo

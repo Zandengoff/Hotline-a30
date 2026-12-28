@@ -272,6 +272,7 @@ def main():
             fail("missing bundled tool source: %s" % rel)
     for doc in ("a30/package/README.md", "a30/package/NOTICE.md", "a30/package/Hotline.sh",
                 "a30/package/tools/prep.sh", "a30/package/licenses/stb_vorbis.txt",
+                "a30/package/licenses/stb_image.txt", "a30/package/licenses/minimp3.txt",
                 "a30/package/licenses/sdl2.zlib.txt", "a30/package/licenses/zlib.zlib.txt"):
         if not os.path.isfile(repo_path(doc)):
             fail("missing package source: %s" % doc)

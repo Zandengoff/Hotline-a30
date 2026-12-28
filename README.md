@@ -55,9 +55,12 @@ original PSP port.
   movement for that press).
 - **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
   spruceOS from Menu.
-- **First-run setup**: put the Hotline Miami PSP release zip (or its extracted
-  `PSP/GAME/HOTLINE/data` folder) in the game folder and the A30 converts it
-  on first launch, with a progress screen, into the private `data/` directory.
+- **First-run setup**: put either the Hotline Miami PSP release zip (or its
+  extracted `PSP/GAME/HOTLINE/data` folder) or the GMX source project
+  (`HotlineMiami.project.gmx` + `datafiles/*.ogg`) in the game folder and the
+  A30 converts it on first launch, with a progress screen, into the private
+  `data/` directory. A GMX project is preferred when present (full-quality
+  original PNG/OGG/WAV conversion).
 - **Data-free package**: prebuilt stripped ARMv7 binary, launcher, on-device
   first-run setup, and PC-side `prep.sh` that converts `data/gmx`; no assets
   or generated game C++ are shipped.
@@ -83,29 +86,39 @@ Download them from the original PSP project:
 The tested revision is `12466cd`; the GameMaker source/assets are in its
 `data/gmx/` folder (the folders `data/gmx/objects/`, `scripts/`, `sprites/`,
 `rooms/`, `fonts/`, `background/`, `sound/audio/` and the music `.ogg` files
-in `datafiles/`). The project also publishes a **PSP release zip**
-(`HotlineMiami-PSP-v1.3.zip` is the tested one:
-<https://github.com/jorgechavezxyz/hotline-psp/releases>) whose
-`PSP/GAME/HOTLINE/data` files the A30's first-run setup can convert directly
-on the device.
+in `datafiles/`). That folder (containing `HotlineMiami.project.gmx`) can be
+converted by the A30's first-run setup directly on the device. The project
+also publishes a **PSP release zip** (`HotlineMiami-PSP-v1.3.zip` is the
+tested one: <https://github.com/jorgechavezxyz/hotline-psp/releases>) whose
+`PSP/GAME/HOTLINE/data` files the first-run setup can convert as well.
 
 ### Steps (first-run setup on the A30 — no PC data prep needed)
 
 1. Download `Hotline-a30.zip` from this repository's
    [Releases](../../releases/latest).
-2. Download the PSP release zip `HotlineMiami-PSP-v1.3.zip` from
-   <https://github.com/jorgechavezxyz/hotline-psp/releases>.
+2. Get one asset source from <https://github.com/jorgechavezxyz/hotline-psp>:
+   either the **PSP release zip** (`HotlineMiami-PSP-v1.3.zip` from its
+   releases) or the **GMX source folder** (`data/gmx`, containing
+   `HotlineMiami.project.gmx`, `sprites/`, `rooms/`, `fonts/`, `background/`,
+   `sound/` and `datafiles/*.ogg`; the community repo is
+   <https://github.com/Pi0h1/HotlineMiami.gmx>).
 3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
-4. Copy `HotlineMiami-PSP-v1.3.zip` into
-   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (or put the zip next to the
-   game folder in `A30PORTS/`; you can also extract the zip and leave its
-   `PSP/GAME/HOTLINE/data/` folder inside `Hotline Miami/`).
+4. Copy the asset source into `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/`:
+   - the PSP zip (`HotlineMiami-PSP-v1.3.zip`; it may also sit next to the
+     game folder in `A30PORTS/`), or its extracted
+     `PSP/GAME/HOTLINE/data/` folder; **or**
+   - the GMX project folder, e.g. `Hotline Miami/HotlineMiami.gmx/` or
+     `Hotline Miami/gmx/`, or its contents directly in `Hotline Miami/`
+     (`HotlineMiami.project.gmx` + `sprites/` ...), or a
+     `hotline-psp/` checkout so `Hotline Miami/hotline-psp/data/gmx/` exists.
 5. Launch **Hotline Miami** from **Games → Ports** in spruceOS. The first-run
-   setup screen converts the PSP data into `Hotline Miami/data/` (A30 prompt
-   badges, A30 title wordmark, GLES2 atlas, rooms, sounds and the MP3
-   soundtrack). Several minutes and about 300 MB of free space are needed
-   during setup; do not power off. Later launches go straight to the game and
-   `save.dat` is preserved. The source zip can be deleted afterwards.
+   setup screen converts the source into `Hotline Miami/data/` (A30 prompt
+   badges, A30 title wordmark, GLES2 atlas, rooms, sounds and music). A GMX
+   project is preferred when both are present and produces full-quality
+   PNG/OGG data (about 600 MB free during setup); the PSP zip path uses the
+   release's palette textures and MP3s (about 300 MB free). Several minutes
+   and no power-off are needed during setup. Later launches go straight to
+   the game and `save.dat` is preserved. The source can be deleted afterwards.
 
 ### Alternative: prepare data on a PC from `data/gmx`
 
@@ -152,7 +165,7 @@ Expected layout on the SD card:
     NOTICE.md
     LICENSES/
     .tools/prep.sh
-    # optionally HotlineMiami-PSP-v1.3.zip for first-run setup
+    # optionally HotlineMiami-PSP-v1.3.zip or a GMX project folder for first-run setup
 ```
 
 The first title-screen visit generates menu artwork from the game's own data at
@@ -249,9 +262,10 @@ Technical notes and implementation details:
 - The package is data-free: you must obtain the PSP release zip or `data/gmx`
   from the original PSP project and prepare `data/` (on-device first-run
   setup or PC `prep.sh`) before playing.
-- First-run setup uses the PSP release's palette textures (slightly lower
-  color depth on a few large sprites) and MP3 music; PC `prep.sh` from
-  `data/gmx` is the full-quality path with OGG music.
+- First-run setup from the PSP release uses its palette textures (slightly
+  lower color depth on a few large sprites) and MP3 music; first-run setup
+  from a GMX project (or PC `prep.sh` from `data/gmx`) uses the original
+  PNG/OGG assets and gives the full-quality data.
 - Not tested on A30 operating systems other than spruceOS.
 
 ## Upstream and credits
@@ -262,7 +276,8 @@ Technical notes and implementation details:
 - [Pi0h1/HotlineMiami.gmx](https://github.com/Pi0h1/HotlineMiami.gmx) —
   community GameMaker source used by the PSP project (pinned at `d7dc510`)
 - [nothings/stb](https://github.com/nothings/stb) — `stb_vorbis` Ogg Vorbis
-  decoder (MIT / Public Domain)
+  decoder and `stb_image` PNG decoder for first-run GMX extraction (MIT /
+  Public Domain)
 - [lieff/minimp3](https://github.com/lieff/minimp3) — MP3 decoder for the
   PSP release soundtrack on first-run setup (CC0 / Public Domain)
 - Hotline Miami was created by Jonatan Söderström and Dennis Wedin (Dennaton

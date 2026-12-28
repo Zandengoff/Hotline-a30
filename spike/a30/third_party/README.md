@@ -1,5 +1,15 @@
 # spike/a30/third_party — vendored dependencies
 
+## stb_image (PNG decoder for first-run GMX assets)
+
+- **Upstream:** https://github.com/nothings/stb (master), single header
+  `stb_image.h` v2.34.
+- **License:** MIT / Public Domain (dual, choose either); license text in
+  `LICENSES/stb_image.txt`.
+- **Use:** `spike/a30/a30_extract.cpp` defines `STB_IMAGE_IMPLEMENTATION` and
+  decodes the GMX project's PNG sprites, fonts and backgrounds during
+  on-device first-run extraction. Not used for the PSP release zip path.
+
 ## minimp3 (MP3 decoder for first-run PSP assets)
 
 - **Upstream:** https://github.com/lieff/minimp3 (master), single header
