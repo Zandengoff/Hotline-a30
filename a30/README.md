@@ -1,49 +1,81 @@
-# Data-free A30 package
+# Hotline Miami on the Miyoo A30
 
-This directory builds the data-free Miyoo A30 package
-(`a30/dist/Hotline-a30.zip`) and its preparation tooling. The package contains
-no game assets, music, saves, or generated game C++. Its binary supports
-first-run extraction on the device from either the PSP project's release zip
-or a GMX source project (`HotlineMiami.project.gmx` + assets), plus the
-PC-side `prep.sh` conversion from `data/gmx`.
+ARMv7 port of Hotline Miami for the Miyoo A30 (Allwinner A33, Mali-400,
+480×640 panel, glibc 2.23 / Linux 3.4, spruceOS).
 
-See [`package/README.md`](package/README.md) for the user-facing install and
-prep instructions and [`package/NOTICE.md`](package/NOTICE.md) for provenance
-and licensing.
+The port keeps the upstream PSP runtime read-only in `upstream/hotline-psp`
+(cloned separately) and keeps all A30-specific work here and under `spike/`.
+The package is data-free: game assets are converted from the player's own PSP
+release zip or GMX project on first launch, or from `data/gmx` on a PC with
+`prep.sh`.
 
-## Contents
+## Layout
 
+| Path | Purpose |
+| --- | --- |
+| `spike/a30/` | A30 platform layer (`a30_main.cpp`, input, audio, first-run extractor, controls, prompt art) |
+| `spike/gl/` | GLES2 renderer for the Mali-400 (`gfx_gles.cpp`, atlas exporter, host harness) |
+| `spike/a30/build_a30.sh` | Cross-builds `hotel-a30` and test binaries in `a30-toolchain:latest` |
+| `spike/a30/gate.sh` | ELF / GLIBC / FMA gate for the ARM binaries |
+| `a30/build.sh` | Builds the data-free package and `a30/dist/Hotline-a30.zip` |
+| `a30/tools/build_package.py` | Staging, ARM strip, gate, data-free checks and zip |
+| `a30/tools/test_package.sh` | End-to-end host test of the built package |
+| `a30/tools/test_first_run.sh` | Host test of the PSP-zip/folder and GMX extractors |
+| `a30/tools/build_mksongs_host.sh` | Builds the host OGG sample counter for `prep.sh` |
+| `a30/package/` | Launcher, README, notices, licenses and PC-side `prep.sh` tools |
+| `a30/pins.env` | Reference hashes for binaries and prepared data |
+
+## 1. Prerequisites
+
+- Linux x86_64 host with `sh`, `git`, `python3`, `gcc`/`g++`, `patch`,
+  `file`, `readelf` and `zip`/`unzip`
+- Python 3.8+ with `numpy` and `Pillow` for `prep.sh` / asset export
+- Docker with the shared **`a30-toolchain:latest`** image (GCC 13.3 ARMv7
+  hard-float toolchain, A30 root filesystem, SDL2 headers, buster sysroot)
+- The upstream PSP project checkout:
+
+```sh
+git clone https://github.com/jorgechavezxyz/hotline-psp upstream/hotline-psp
+git -C upstream/hotline-psp checkout 12466cd
 ```
-a30/
-  build.sh                       build the package (tools/build_package.py)
-  pins.env                       binary and prep-output hashes
-  tools/build_package.py         stage, strip, gate, verify data-free, zip
-  tools/test_package.sh          end-to-end host test of the built zip
-  tools/test_first_run.sh        host test of PSP-zip/folder and GMX extractors
-  package/
-    Hotline.sh                   launcher (packaged as Hotline Miami.sh)
-    README.md                    packaged README
-    NOTICE.md                    packaged notices
-    licenses/                    third-party license texts (incl. minimp3)
-    tools/prep.sh                PC prep wrapper
-    tools/prep.py                prep implementation
-    tools/export_pack_a30.py     A30 pack exporter
-  dist/                          build output (not tracked)
+
+## 2. Build the A30 binary
+
+```sh
+sh spike/a30/build_a30.sh
+sh spike/a30/gate.sh spike/a30/bin/hotel-a30 spike/a30/bin/hotel-bench \
+  spike/a30/bin/probe_input spike/a30/bin/probe_visual
 ```
 
-## Build
+`build_a30.sh` exports the A30 pack and GLES2 atlas from
+`upstream/hotline-psp/data/gmx`, then cross-builds the binaries in
+`spike/a30/bin/`. Override the shared toolchain root with
+`A30BUILD=/path/to/a30build` (default `$HOME/a30build`) and the Docker image
+with `A30_IMAGE`.
 
-From the repository root (needs `python3`, `file`, `readelf`, and Docker with
-the shared `a30-toolchain:latest` image for the read-only ARM strip step;
-override with `A30_IMAGE`):
+## 3. Build the host song counter
+
+`prep.sh` uses a bundled x86_64 Linux `mksongs-host` to count OGG samples:
+
+```sh
+sh a30/tools/build_mksongs_host.sh
+```
+
+The script patches a temporary copy of `stb_vorbis.c` and compiles
+`mksongs.cpp` with `gcc`/`g++`; pass an output path as the first argument to
+write it elsewhere.
+
+## 4. Build and test the package
 
 ```sh
 sh a30/build.sh
 sh a30/tools/test_package.sh
-# optional, with a PSP release zip handy:
+
+# optional: also test first-run extraction from a PSP release zip
 HOTLINE_PSP_ZIP=/path/to/HotlineMiami-PSP-v1.3.zip sh a30/tools/test_package.sh
-# or on its own (compiles the host extractor with g++):
-sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip
+
+# or run the extractor tests directly (PSP zip and/or GMX project folder)
+sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip upstream/hotline-psp/data/gmx
 ```
 
 `build_package.py`:
@@ -60,12 +92,31 @@ sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip
 5. writes the deterministic `a30/dist/Hotline-a30.zip`.
 
 `test_package.sh` extracts the zip, checks permissions and syntax, runs
-`prep.sh` against `upstream/hotline-psp/data/gmx` (the assets downloaded from
-the original PSP project), verifies the prepared data hashes, the 23 copied
-OGGs, temp cleanup and bad-input handling, checks that the launcher passes
-missing `data/` through to `hotel-a30`'s first-run setup, and runs
-`test_first_run.sh` to convert a GMX project (and, when `HOTLINE_PSP_ZIP` is
-set, a PSP release zip and extracted folder) on the host.
+`prep.sh` against `upstream/hotline-psp/data/gmx`, verifies the prepared data
+hashes, the 23 copied OGGs, temp cleanup and bad-input handling, checks that
+the launcher passes missing `data/` through to `hotel-a30`'s first-run setup,
+and runs `test_first_run.sh` for a GMX project (and a PSP release zip when
+`HOTLINE_PSP_ZIP` is set).
+
+## 5. Install
+
+Extract `a30/dist/Hotline-a30.zip` (or the release asset `Hotline-a30.zip`)
+into `/mnt/SDCARD/Roms/A30PORTS/` and follow
+[`package/README.md`](package/README.md):
+
+```
+A30PORTS/
+  Hotline Miami.sh
+  Hotline Miami/
+    hotel-a30
+    data/              # prepared privately on first launch or with prep.sh
+    ...
+```
+
+The first launch converts the PSP release zip or GMX project placed in the
+game folder into `data/`. See [`package/README.md`](package/README.md) for
+asset-source details, the PC-side `prep.sh` alternative, controls, files,
+troubleshooting and licensing.
 
 ## Current source and binary pins
 
@@ -77,5 +128,7 @@ See [`pins.env`](pins.env) for the authoritative values:
 | `Hotline Miami/hotel-a30` (stripped) | 3,993,260 | `83b648558df14d11cbbb4e6a581925ac69d68cc7f8276f174bbcfdf5f777b2a1` |
 | `Hotline Miami/.tools/mksongs-host` | 94,144 | `12ce4a9c95192f12d5e76324bea7f212c5427b85a20544579ff2fc548ae4dee1` |
 
-The launcher installs as `Hotline Miami.sh`; the package's `.tools/prep.sh`
-is hidden so spruceOS does not list the game folder as a separate menu entry.
+Rebuilds with a different compiler/toolchain may need these hashes updated
+(or the `EXPECT_*` environment variables overridden). The launcher installs as
+`Hotline Miami.sh`; the package's `.tools/prep.sh` is hidden so spruceOS does
+not list the game folder as a separate menu entry.
