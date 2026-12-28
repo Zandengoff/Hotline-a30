@@ -1,0 +1,11 @@
+90 shot title_090
+120 goto rmCredits
+240 shot credits_240
+360 shot credits_360
+420 goto rmScore
+480 shot score_480
+540 goto rmTrainstationEntrance
+600 shot metro_600
+660 goto rmPause
+720 shot pause_720
+780 info

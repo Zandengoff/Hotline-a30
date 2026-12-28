@@ -1,0 +1,122 @@
+#!/bin/sh
+# End-to-end host test for the G4 data-free package.
+#   usage: sh a30/tools/test_package.sh
+# Extracts a30/dist/Hotline-a30.zip to a temp dir, runs Hotline Miami/.tools/prep.sh on the
+# vendored upstream/hotline-psp/data/gmx (default music dir), verifies G3/G1
+# output hashes, permissions, data-free checks and launcher error handling.
+# Uses numpy+Pillow from spike/pylibs when present (host only); cleans up.
+set -eu
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+A30="$(CDPATH= cd -- "$HERE/.." && pwd)"
+REPO="$(CDPATH= cd -- "$A30/.." && pwd)"
+ZIP="$A30/dist/Hotline-a30.zip"
+GMX="$REPO/upstream/hotline-psp/data/gmx"
+. "$A30/pins.env"
+
+if [ ! -f "$ZIP" ]; then
+	echo "missing $ZIP; run: sh a30/build.sh" >&2
+	exit 1
+fi
+if [ -d "$REPO/spike/pylibs" ]; then
+	PYTHONPATH="$REPO/spike/pylibs${PYTHONPATH:+:$PYTHONPATH}"
+	export PYTHONPATH
+fi
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+ok() { echo "OK: $*"; }
+check_sha() {
+	got=$(sha256sum "$1" | awk '{print $1}')
+	[ "$got" = "$2" ] || fail "$3 sha256 mismatch: got $got want $2"
+	ok "$3 sha256 $got"
+}
+check_size() {
+	got=$(wc -c < "$1" | tr -d ' ')
+	[ "$got" = "$2" ] || fail "$3 size mismatch: got $got want $2"
+	ok "$3 size $2"
+}
+
+T="$(mktemp -d "${TMPDIR:-/tmp}/hotline-g4-test.XXXXXX")"
+trap 'rm -rf "$T"' EXIT HUP INT TERM
+
+echo "== [1/5] zip structure and data-free check =="
+echo "zip: $ZIP ($(wc -c < "$ZIP" | tr -d ' ') bytes)"
+zipinfo -1 "$ZIP" | sort
+if zipinfo -1 "$ZIP" | grep -E '(^|/)data/|\.ogg$|\.wav$|\.gmx$|pix\.bin$|meta\.bin$|rooms\.bin$|gfx\.bin$|sound\.z$|songs\.txt$'; then
+	fail "zip contains data/asset/generated files"
+fi
+ok "zip has no data/, pix.bin, meta/rooms/gfx/sound/songs or OGG files"
+
+echo "== [2/5] extract + permissions =="
+mkdir -p "$T/pkg"
+unzip -q "$ZIP" -d "$T/pkg"
+for pair in "Hotline Miami.sh:755" "Hotline Miami/.tools/prep.sh:755" "Hotline Miami/hotel-a30:755" "Hotline Miami/.tools/mksongs-host:755"; do
+	f="${pair%%:*}"; want="${pair##*:}"
+	mode=$(stat -c '%a' "$T/pkg/$f")
+	[ "$mode" = "$want" ] || fail "$f mode $mode != $want after unzip"
+	ok "$f extracted mode $mode"
+done
+entry_mode=$(unzip -Z -v "$ZIP" "Hotline Miami/.tools/prep.sh" | grep -m1 'Unix file attributes' || true)
+echo "  zip entry (prep.sh): $entry_mode"
+sh -n "$T/pkg/Hotline Miami.sh" || fail "Hotline Miami.sh syntax"
+sh -n "$T/pkg/Hotline Miami/.tools/prep.sh" || fail "prep.sh syntax"
+"$T/pkg/Hotline Miami/.tools/mksongs-host" 2>/dev/null || true
+file -b "$T/pkg/Hotline Miami/hotel-a30"
+ok "sh -n syntax OK for Hotline Miami.sh and prep.sh"
+
+echo "== [3/5] prep.sh end-to-end (vendored .gmx + default music dir) =="
+sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$GMX"
+D="$T/pkg/Hotline Miami/data"
+check_size "$D/meta.bin" "$EXPECT_META_SIZE" meta.bin
+check_sha "$D/meta.bin" "$EXPECT_META_SHA256" meta.bin
+check_size "$D/rooms.bin" "$EXPECT_ROOMS_SIZE" rooms.bin
+check_sha "$D/rooms.bin" "$EXPECT_ROOMS_SHA256" rooms.bin
+check_size "$D/gfx.bin" "$EXPECT_GFX_SIZE" gfx.bin
+check_sha "$D/gfx.bin" "$EXPECT_GFX_SHA256" gfx.bin
+check_size "$D/sound.z" "$EXPECT_SOUND_SIZE" sound.z
+check_sha "$D/sound.z" "$EXPECT_SOUND_SHA256" sound.z
+[ "$(md5sum "$D/sound.z" | awk '{print $1}')" = "$EXPECT_SOUND_MD5" ] || fail "sound.z md5 mismatch"
+ok "sound.z md5 $EXPECT_SOUND_MD5"
+check_sha "$D/music/songs.txt" "$EXPECT_SONGS_SHA256" music/songs.txt
+lines=$(grep -c . "$D/music/songs.txt")
+[ "$lines" = "$EXPECT_SONGS_LINES" ] || fail "songs.txt lines $lines != $EXPECT_SONGS_LINES"
+ok "songs.txt $lines lines"
+oggs=$(find "$D/music" -maxdepth 1 -name '*.ogg' | wc -l | tr -d ' ')
+[ "$oggs" = "$EXPECT_OGG_COUNT" ] || fail "music OGG count $oggs != $EXPECT_OGG_COUNT"
+for f in "$D/music"/*.ogg; do
+	cmp -s "$f" "$GMX/datafiles/$(basename "$f")" || fail "OGG copied bytes differ: $f"
+done
+ok "$oggs OGGs copied byte-identical from $GMX/datafiles"
+[ ! -e "$D/pix.bin" ] || fail "pix.bin still present in output"
+ok "no pix.bin in output"
+leftovers=$(find "$T/pkg" -name '.hotline-prep-*' -o -name '__pycache__' -o -name '*.pyc')
+[ -z "$leftovers" ] || fail "temp/pycache leftovers: $leftovers"
+ok "no temp dirs or __pycache__ leftovers in package tree"
+[ ! -e "$T/pkg/Hotline Miami/log.txt" ] && [ ! -e "$T/pkg/Hotline Miami/save.dat" ] || fail "prep wrote runtime files"
+
+echo "== [4/5] prep.sh rejects wrong input =="
+mkdir -p "$T/empty-music"
+if sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$GMX" "$T/empty-music" --out "$T/bad-out" >"$T/bad.log" 2>&1; then
+	fail "prep.sh accepted an empty music dir"
+fi
+grep -q "no .ogg files" "$T/bad.log" || { cat "$T/bad.log"; fail "missing clear no-OGG error"; }
+[ ! -e "$T/bad-out" ] || fail "prep.sh created output for bad input"
+ok "empty music dir rejected with clear error, no output created"
+
+echo "== [5/5] Hotline Miami.sh missing-data error path =="
+mkdir -p "$T/nodata"
+unzip -q "$ZIP" -d "$T/nodata"
+set +e
+HOME="$T/fake-home" HOTLINE_LAUNCHER_LOG="$T/launcher.log" \
+	sh "$T/nodata/Hotline Miami.sh" >"$T/nodata.out" 2>&1
+rc=$?
+set -e
+[ "$rc" -eq 1 ] || { cat "$T/nodata.out"; fail "launcher exit $rc != 1 for missing data"; }
+grep -q "game data has not been prepared" "$T/nodata.out" || { cat "$T/nodata.out"; fail "launcher error message missing"; }
+grep -q "missing: data/meta.bin data/rooms.bin data/gfx.bin data/sound.z data/music/songs.txt" "$T/nodata.out" || { cat "$T/nodata.out"; fail "missing files list wrong"; }
+grep -q "prep.sh" "$T/nodata.out" || fail "launcher error does not mention prep.sh"
+[ ! -e "$T/nodata/Hotline Miami/log.txt" ] || fail "launcher wrote log.txt before game start"
+[ ! -e "$T/nodata/Hotline Miami/data" ] || fail "launcher created data dir"
+ok "Hotline Miami.sh refuses missing data with clear message (exit 1), no log.txt touched"
+
+echo
+echo "ALL PACKAGE TESTS PASSED"

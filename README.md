@@ -1,0 +1,251 @@
+# Hotline Miami — Miyoo A30
+
+A Miyoo A30 port of [Hotline Miami](https://store.steampowered.com/app/219150/Hotline_Miami/),
+built on the runtime, GameMaker translator and asset pipeline from
+[jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline-psp), the
+original PSP port.
+
+> [!IMPORTANT]
+> **AI Disclosure — this is a heavily AI-assisted port.**
+>
+> The A30 platform layer, GLES2 renderer, input mapping, audio backend, packaging
+> tools, launcher, and this documentation were produced largely with AI coding
+> agents under human direction, review, and hardware testing.
+>
+> AI-generated code can be incorrect, insecure, incomplete, or incompatible
+> with your device or setup. Treat this port as experimental. The human
+> maintainer is responsible for what is published here, but no warranty of any
+> kind is provided. Review the code before relying on it.
+>
+> This is an unofficial, non-commercial fan port. It is **not** endorsed by,
+> affiliated with, or supported by Dennaton Games, Devolver Digital, or the
+> `hotline-psp` maintainers. If you are not comfortable with AI-generated code,
+> use the original game or the upstream PSP project instead.
+
+## What this is
+
+- A port of Hotline Miami to the **Miyoo A30** (ARMv7-A, Mali-400 GLES2,
+  480×640 portrait panel, glibc 2.23 / Linux 3.4, spruceOS).
+- **No game assets, music, or generated game C++ are included.** The game
+  assets are available from the original PSP project:
+  **https://github.com/jorgechavezxyz/hotline-psp** (the GameMaker project,
+  sounds and music are in `data/gmx/`).
+- The desktop/Mac/PSP builds are left intact; all A30 work is in the A30
+  platform layer, GLES2 backend and data-free package.
+- Not affiliated with Dennaton Games, Devolver Digital, or the upstream PSP
+  maintainers.
+
+## A30 port features
+
+- **Full GLES2 renderer for the Mali-400**, with batched drawing, surfaces,
+  blending/fog modes and a 480×270 canvas rotated and stretched to the full
+  640×480 landscape panel.
+- **Tile-layer textures** are baked once per room into merged, padded chunk
+  textures with bilinear filtering, avoiding per-tile seams and white-dot
+  bleed while staying on the GPU for 60 fps gameplay.
+- **60 Hz fixed-step game loop** with replay-verified deterministic game logic
+  and matching ARM checksums.
+- **Audio** through SDL2/ALSA, with Ogg Vorbis music decoded on a dedicated
+  thread via patched `stb_vorbis`; sound effects use the port's compressed
+  sound pack.
+- **Input**: analog stick movement, face-button aiming, R1 attack, L1
+  pickup/throw, three layouts (Modern, Classic, D-Pad), and A30 prompt art.
+  Physical **A** also activates arrow-marked interaction points (and pauses
+  movement for that press).
+- **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
+  spruceOS from Menu.
+- **Data-free package**: prebuilt stripped ARMv7 binary, launcher and PC-side
+  `prep.sh` that converts your downloaded game assets into private runtime
+  data; no assets or generated game C++ are shipped.
+
+## Install
+
+### Requirements
+
+| | |
+| --- | --- |
+| Device | Miyoo A30 running spruceOS |
+| Card | SD card with `/mnt/SDCARD/Roms/A30PORTS/` |
+| Assets build | PC with Python 3, `numpy`, `Pillow` (Linux x86_64 recommended) |
+| Game assets | Download from the original PSP project: <https://github.com/jorgechavezxyz/hotline-psp> |
+
+### Game assets
+
+The game assets are **not included in this repository or release zip**.
+Download them from the original PSP project:
+
+**https://github.com/jorgechavezxyz/hotline-psp**
+
+The tested revision is `12466cd`; the assets are in its `data/gmx/` folder
+(the folders `data/gmx/objects/`, `scripts/`, `sprites/`, `rooms/`, `fonts/`,
+`background/`, `sound/audio/` and the music `.ogg` files in `datafiles/`).
+
+### Steps
+
+1. Download `Hotline-a30.zip` from this repository's
+   [Releases](../../releases/latest).
+2. Download the game assets from
+   <https://github.com/jorgechavezxyz/hotline-psp>:
+
+   ```sh
+   git clone https://github.com/jorgechavezxyz/hotline-psp
+   git -C hotline-psp checkout 12466cd
+   ```
+
+3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
+4. Prepare the private game data on a PC, passing the PSP project's
+   `data/gmx` folder to `prep.sh` (run from the extracted package):
+
+   ```sh
+   sh "/path/to/Hotline Miami/.tools/prep.sh" /path/to/hotline-psp/data/gmx
+   ```
+
+   This creates `Hotline Miami/data/` next to the launcher. If you prepared it
+   elsewhere with `--out DIR`, copy the contents of `DIR` into
+   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/data/`.
+5. Launch **Hotline Miami** from **Games → Ports** in spruceOS.
+
+Expected layout on the SD card:
+
+```
+/mnt/SDCARD/Roms/A30PORTS/
+  Hotline Miami.sh
+  Hotline Miami/
+    hotel-a30
+    data/                    # prepared privately from your downloaded assets
+      meta.bin
+      rooms.bin
+      gfx.bin
+      sound.z
+      music/
+        *.ogg
+        songs.txt
+    README.md
+    NOTICE.md
+    LICENSES/
+    .tools/prep.sh
+```
+
+The first title-screen visit generates menu artwork from the game's own data at
+`/mnt/SDCARD/Roms/A30PORTS/Imgs/Hotline Miami.png` and `.qoi` (existing custom
+artwork is left untouched).
+
+## Controls
+
+Physical face-button diamond: **X up, Y left, A right, B down**. L1/R1
+shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
+
+| Input | In game |
+| --- | --- |
+| Left analog stick | Move (Modern/D-Pad layouts: full 360°; Classic: 8-way walking). Aim follows movement unless aiming with face buttons. |
+| A / B / X / Y | Aim in 8 directions by physical diamond position. A also activates arrow-marked interaction points (like R1; movement pauses for that press), confirms/talks/restarts; B backs out/cancels. Prompts show A/B/X/Y badges. |
+| R1 (or R2) | Attack / shoot; also finishes downed enemies. |
+| L1 (or L2) | Tap to pick up / throw a weapon; hold to look ahead (and strafe). |
+| D-pad up | Lock-on (hold in Classic, tap in Modern/D-Pad). |
+| D-pad down | Execute / ground finisher. |
+| D-pad left/right | Classic look direction; menu movement. In the D-Pad layout the D-pad walks and the stick emulates D-pad up/down/left. |
+| Start | Pause menu. |
+| Select | Restart after death (A also restarts when dead). |
+| Menu | Quit cleanly to the launcher/spruceOS. |
+
+The title-screen Controls page has three layouts: **Modern** (default on first
+run, aim assist on), **Classic**, and **D-Pad**. L2/R2 are alternates for
+L1/R1. Optional tuning (`assist`, deadzone, timing thresholds) can be placed in
+`Hotline Miami/controls.txt` next to the binary.
+
+## Build from source
+
+### Requirements
+
+- Linux x86_64 PC with Python 3.8+ and `numpy` + `Pillow`
+- Docker with the shared **`a30-toolchain:latest`** image (GCC 13.3 ARMv7
+  hard-float toolchain, A30 sysroot and SDL2 headers)
+- `git`, `readelf`/`file`, `zip`/`unzip`, `sh`
+- The upstream PSP project checkout, used both as the build runtime and as the
+  source of the game assets:
+
+```sh
+git clone https://github.com/jorgechavezxyz/hotline-psp upstream/hotline-psp
+git -C upstream/hotline-psp checkout 12466cd
+python3 -m pip install --user numpy pillow
+```
+
+### Build
+
+From the repository root:
+
+```sh
+# 1. Build hotel-a30 (and the test binaries) from the PSP runtime + assets
+sh spike/a30/build_a30.sh
+
+# 2. Optional: ELF / GLIBC gate
+sh spike/a30/gate.sh spike/a30/bin/hotel-a30 spike/a30/bin/hotel-bench \
+  spike/a30/bin/probe_input spike/a30/bin/probe_visual
+
+# 3. Build the host song counter used by prep (needs gcc/g++ and patch)
+mkdir -p spike/a30/bin /tmp/hm-stb
+cp spike/a30/third_party/stb_vorbis.c /tmp/hm-stb/stb_vorbis.c
+(cd /tmp/hm-stb && patch -p1 < "$OLDPWD/spike/a30/third_party/stb_vorbis-granulepos-neg1.patch")
+gcc -O2 -I spike/a30/third_party -c /tmp/hm-stb/stb_vorbis.c -o /tmp/hm-stb/stb_vorbis.o
+g++ -O2 -I spike/a30/third_party spike/a30/tools/mksongs.cpp \
+  /tmp/hm-stb/stb_vorbis.o -o spike/a30/bin/mksongs-host -lm
+
+# 4. Build the data-free package and Hotline-a30.zip
+sh a30/build.sh
+
+# 5. Host end-to-end package test (uses the PSP repo's data/gmx)
+sh a30/tools/test_package.sh
+```
+
+The package lands in `a30/dist/Hotline-a30.zip`. Build scripts expect the
+upstream PSP project at `upstream/hotline-psp`; override the shared toolchain
+root with `A30BUILD=/path/to/a30build` (default `$HOME/a30build`). `a30/pins.env`
+contains the exact hashes of the reference build; if you rebuild `mksongs-host`
+or the ARM binaries with a different compiler/toolchain, update the expected
+hashes (or override the `EXPECT_*` environment variables) before running
+`a30/build.sh`.
+
+Technical notes and implementation details:
+[`docs/A30.md`](docs/A30.md) · GLES2 backend notes:
+[`spike/gl/README.md`](spike/gl/README.md) · package and prep details:
+[`a30/package/README.md`](a30/package/README.md).
+
+## Known limitations
+
+- This is a work-in-progress, AI-assisted port; test on your own device and
+  keep a backup of your saves.
+- The Mali-400 is OpenGL ES 2.0 only; some rotated pixel-art sampling shimmer
+  may remain, and the credits glow uses a reduced-resolution layer by default
+  to hold 60 fps.
+- The package is data-free: you must obtain the game assets from the original
+  PSP project and prepare them on a PC before first launch.
+- Not tested on A30 operating systems other than spruceOS.
+
+## Upstream and credits
+
+- [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline-psp)
+  — original PSP port, runtime, GameMaker translator, asset exporters and
+  A30 game-asset download source (pinned at `12466cd`)
+- [Pi0h1/HotlineMiami.gmx](https://github.com/Pi0h1/HotlineMiami.gmx) —
+  community GameMaker source used by the PSP project (pinned at `d7dc510`)
+- [nothings/stb](https://github.com/nothings/stb) — `stb_vorbis` Ogg Vorbis
+  decoder (MIT / Public Domain)
+- Hotline Miami was created by Jonatan Söderström and Dennis Wedin (Dennaton
+  Games) and published by Devolver Digital. The game, its art and its music
+  belong to their respective owners. Buy the game:
+  <https://store.steampowered.com/app/219150/Hotline_Miami/>.
+
+## Licensing
+
+This repository contains **no game assets, music, or generated game C++**.
+The prebuilt binary shipped in release zips contains compiled translated game
+logic derived from the community game project, and the preparation tools
+produce private data from assets you download separately. The upstream PSP
+project has **no LICENSE file**, and the community GameMaker source is
+**not open source** and is licensed for non-commercial use only. No public
+license is granted for this port's code; a public release requires permission
+from the `hotline-psp` author and compliance with the game rights holders'
+terms.
+
+See [`NOTICE.md`](NOTICE.md) and [`LICENSES/`](LICENSES/) for provenance and
+third-party license texts. This is engineering provenance, not legal advice.

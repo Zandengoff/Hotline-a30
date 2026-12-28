@@ -1,0 +1,11 @@
+60 goto rmTestLevel8
+120 shot rmTestLevel8
+180 goto rmTestLevel9
+240 shot rmTestLevel9
+300 goto rmTestLevel10
+360 shot rmTestLevel10
+420 goto rmBoss2
+480 shot rmBoss2
+540 goto rmLeaderboards
+600 shot rmLeaderboards
+660 info

@@ -1,0 +1,9 @@
+90 shot title_090
+120 goto rmTutorial
+180 shot tutorial_180
+240 goto rmAlley
+300 shot alley_300
+360 goto rmBossClubFloor1
+420 shot club_420
+480 shot club_480
+540 info

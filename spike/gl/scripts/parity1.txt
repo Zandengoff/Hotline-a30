@@ -1,0 +1,5 @@
+90 shot title_090
+120 goto rmTrainstationEntrance
+180 shot metro_180
+260 shot metro_260
+320 info

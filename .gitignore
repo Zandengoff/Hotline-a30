@@ -1,0 +1,43 @@
+# Vendored upstream checkouts and game assets (download separately; see README)
+/upstream/
+
+# Internal planning, coordinator notes and development logs
+/A30-PORT-PLAN.md
+/COORDINATOR-PROMPT.md
+/spike/README.md
+/spike/g1-analysis/
+/spike/logs/
+/spike/host/REPORT.md
+/spike/host/logs/
+/spike/a30/REPORT.md
+/spike/a30/scripts/
+/spike/a30/prompts-*.png
+
+# Generated game data, test kits and build outputs
+/spike/a30/data-pack-a30/
+/spike/a30/test-data/
+/spike/a30/build/
+/spike/a30/bin/
+/spike/gl/build/
+/spike/gl/data/
+/spike/gl/logs/
+/spike/pylibs/
+/spike/host/logs/
+/a30/build.log
+/a30/dist/
+
+# Python / platform noise
+__pycache__/
+*.py[cod]
+.DS_Store
+._*
+
+# Release archives and local build artifacts
+*.zip
+*.o
+*.so
+*.dylib
+*.ppm
+*.raw
+*.core
+core
