@@ -1,5 +1,19 @@
 # spike/a30/third_party — vendored dependencies
 
+## minimp3 (MP3 decoder for first-run PSP assets)
+
+- **Upstream:** https://github.com/lieff/minimp3 (master), single header
+  `minimp3.h`.
+- **License:** CC0 1.0 Universal / public domain dedication (license text in
+  `LICENSES/minimp3.txt`).
+- **Use:** `spike/a30/a30_audio.cpp` defines `MINIMP3_IMPLEMENTATION` and
+  compiles minimp3 into `hotel-a30` so the music thread can decode the MP3
+  files copied from the PSP release zip by the first-run extractor. OGG files
+  from PC `prep.sh` (gmx `datafiles`) continue to use `stb_vorbis`.
+- **Modes:** 44.1 kHz stereo files from the PSP release; mono is duplicated to
+  stereo, and the fixed 1105-sample encoder/decoder delay is skipped exactly
+  like `runtime/snd_psp.cpp`.
+
 ## stb_vorbis (Ogg Vorbis decoder)
 
 - **Upstream:** https://github.com/nothings/stb (master), file `stb_vorbis.c`

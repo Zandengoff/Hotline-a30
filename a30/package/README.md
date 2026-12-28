@@ -3,7 +3,8 @@
 An unofficial, **private/personal** port of *Hotline Miami* to the Miyoo A30
 (ARMv7, Mali-400 GLES2, spruceOS). The package itself is **data-free**: it
 ships the A30 port binary and preparation tools, but **no game assets, music,
-or generated game C++**. You prepare the private game data on a PC from your
+or generated game C++**. You prepare the private game data either on the A30
+at first launch from the Hotline Miami PSP release zip, or on a PC from your
 own copy of the original game assets downloaded from the PSP project
 (<https://github.com/jorgechavezxyz/hotline-psp>).
 
@@ -36,11 +37,10 @@ Zip contents (extract into `/mnt/SDCARD/Roms/A30PORTS/`):
 Hotline Miami.sh                 launcher (spruceOS menu entry)
 Hotline Miami/
   hotel-a30                prebuilt, stripped ARMv7 binary (GLES2 + SDL2 + ALSA)
-  prep.sh                  PC-side data preparation script
-  .tools/                  bundled preparation tools (Python + x86_64 counter)
+  .tools/                  PC-side preparation tools (Python + x86_64 counter)
   README.md                this file
   NOTICE.md, LICENSES/     notices and third-party license texts
-  data/                    NOT created by the zip; filled in by prep.sh
+  data/                    NOT created by the zip; prepared on device or PC
 ```
 
 `data/` after preparation (all derived from **your** input, never shipped):
@@ -49,20 +49,57 @@ Hotline Miami/
 Hotline Miami/data/
   meta.bin        sprites/fonts/backgrounds table + collision masks (A30 prompt art)
   rooms.bin       room records
-  gfx.bin         GLES2 texture atlas (73.6 MB, 31 pages)
+  gfx.bin         GLES2 texture atlas for Mali-400
   sound.z         75 sound effects (IMA ADPCM + zlib)
-  music/*.ogg     your original OGG files, copied unchanged
+  music/*.mp3     first-run path: PSP release MP3s copied unchanged (decoded by minimp3)
+  music/*.ogg     PC-prep path: your original OGG files copied unchanged (stb_vorbis)
   music/songs.txt sample counts for the music thread
 ```
 
-`pix.bin` (137.5 MB intermediate) is created only in a temporary folder and
-dropped; `hotel-a30` does not need it.
+`pix.bin` (137.5 MB intermediate) is never part of the finished data; the PC
+path creates it only in a temporary folder and drops it.
 
-## Install and prepare
+## First-run setup on the A30 (recommended, no PC needed for data)
 
-### 1. PC-side preparation (required once)
+The game needs the PSP project's assets. Download the **PSP release zip**
+from the same upstream project:
 
-Requirements on the PC:
+**https://github.com/jorgechavezxyz/hotline-psp/releases**
+(tested with `HotlineMiami-PSP-v1.3.zip`; the PSP project's `README` explains
+the release, and its source/assets are in `data/gmx/`).
+
+1. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
+2. Copy `HotlineMiami-PSP-v1.3.zip` into the
+   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` folder (the game folder, next to
+   `hotel-a30`). You can also unzip it and leave its
+   `PSP/GAME/HOTLINE/data/` folder in `Hotline Miami/` instead of the zip.
+   Putting the zip in `/mnt/SDCARD/Roms/A30PORTS/` next to the game folder is
+   also accepted.
+3. Launch **Hotline Miami** from **Games → Ports** in spruceOS.
+4. On a first launch with missing `data/`, the game starts a **first-run
+   setup** screen. It finds the PSP zip/folder, reads `meta.z`, `tex.z`,
+   `rooms.z`, `sound.z` and `music/*.mp3`, and writes your private
+   `Hotline Miami/data/` (converting the PSP textures to the A30 GLES2 atlas,
+   adding the A30 button badges and title wordmark, and copying the MP3s).
+   This takes a few minutes on the A30; do not power off while the progress
+   bar is moving. About 300 MB of free SD card space is needed during setup
+   (the finished data is about 181 MB with the full soundtrack).
+5. When setup completes the game continues straight to the title screen.
+   Later launches skip extraction and use `data/` directly. The PSP zip is
+   left untouched and can be deleted after setup if you like.
+
+First-run setup preserves `save.dat`, leaves existing files such as
+`controls.txt` alone, and writes to a temporary folder before renaming a
+complete `data/` into place. If the source is missing or damaged it shows an
+error screen and does not leave a partial `data/` folder. `music/songs.txt`
+and the MP3s come from the PSP release; the game decodes them with the bundled
+minimp3 decoder. This on-device path converts the PSP release's palette
+textures (visually equivalent, slightly lower colour depth on a few large
+sprites than the PC `prep.sh` path from `data/gmx`).
+
+## PC-side preparation from `data/gmx` (alternative, full-quality path)
+
+### 1. Requirements on the PC
 
 - Linux (x86_64 recommended), POSIX shell, Python 3.8+
 - Python packages **numpy** and **Pillow** (PIL). Without root:
@@ -113,7 +150,8 @@ unreadable songs, missing numpy/Pillow, low disk space).
   `DIR` (`meta.bin`, `rooms.bin`, `gfx.bin`, `sound.z`, `music/`) into
   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/data/`.
 - Updating the package: the zip contains no `save.dat`, so re-extracting /
-  copying over it keeps your saves and settings.
+  copying over it keeps your saves and settings; it also contains no `data/`,
+  so an already prepared `data/` is kept unless you remove it.
 
 Expected layout on the SD card:
 
@@ -122,8 +160,9 @@ Expected layout on the SD card:
   Hotline Miami.sh
   Hotline Miami/
     hotel-a30
-    data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/*.ogg,music/songs.txt}
-    ...
+    data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/*.ogg OR *.mp3,music/songs.txt}
+    README.md, NOTICE.md, LICENSES/, .tools/
+    (optionally HotlineMiami-PSP-v1.3.zip for first-run setup)
 ```
 
 ### 3. Launch
@@ -134,8 +173,10 @@ itself: launch from spruce, or through the project's build-test harness
 (which stops MainUI first and restores it after exit). Do not start it from
 a shell while MainUI is running.
 
-If the data is missing, `Hotline Miami.sh` prints a clear error telling you which
-files are absent and to run `prep.sh` on a PC first.
+If `data/` is missing, `hotel-a30` enters first-run setup: it uses a PSP
+release zip/folder if present, otherwise shows an error screen explaining what
+to copy. The launcher itself only checks that the game folder and executable
+exist.
 
 ## Controls (A30)
 
@@ -168,12 +209,14 @@ directory):
 
 - `save.dat` — progress and settings (layout/assist included). Written
   atomically via `save.new`; a bad file is kept as `save.bad`. Keep it when
-  updating.
+  updating. First-run setup and PC prep never touch it.
 - `log.txt` — each run's log, rotated to `log-prev.txt` at start. The game
   writes its own log; the launcher does **not** redirect stdout into it.
+  First-run setup stages and errors are logged there too.
 - `controls.txt` — optional control tuning overrides.
 - `/tmp/hotline-a30-launcher.log` — launcher trace (`HOTLINE_LAUNCHER_LOG`
   overrides). Not on the SD card.
+- `data/` — private prepared game data. Do not share or upload it.
 - `pad.txt`, `acts.txt`, `unlock` — optional scripted-test hooks only; ignore
   in normal play.
 
@@ -206,9 +249,19 @@ Other behavior:
 
 ## Troubleshooting
 
-- **"game data has not been prepared"** — run `prep.sh` on the PC (see above)
-  and make sure `Hotline Miami/data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/songs.txt}`
+- **First-run setup fails: no PSP game assets found** — copy the PSP release
+  zip (`HotlineMiami-PSP-v*.zip`, e.g. `HotlineMiami-PSP-v1.3.zip`) from
+  <https://github.com/jorgechavezxyz/hotline-psp/releases> into
+  `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/`, or extract its
+  `PSP/GAME/HOTLINE/data/` folder there, then launch again. Alternatively
+  prepare `data/` on a PC with `prep.sh` from the PSP project's `data/gmx`.
+- **"data is missing"** — the game/launcher reports which files are absent;
+  either let first-run setup run with a PSP release zip present, or run
+  `prep.sh` on the PC and make sure `Hotline Miami/data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/songs.txt}`
   exist on the card.
+- **First-run setup is slow** — the conversion reads/decodes the PSP textures
+  and copies ~100 MB of music to the SD card; allow several minutes and do not
+  power off until the progress screen finishes.
 - **"missing executable"** or permission errors — some unzip tools drop the
   executable bit: `chmod +x Hotline Miami.sh Hotline Miami/hotel-a30 Hotline Miami/.tools/prep.sh
   Hotline Miami/.tools/mksongs-host`.
@@ -216,8 +269,9 @@ Other behavior:
   `/tmp/hotline-a30-launcher.log`. Verify the device has SDL2/GLES2 in
   `/usr/miyoo/lib`.
 - **No sound** — check `AUDIODEV`/spruce audio setup; the game logs audio
-  init and music decode lines in `log.txt`. Ensure `data/sound.z` and
-  `data/music/songs.txt` exist.
+  init, music format/open and decode lines in `log.txt`. Ensure
+  `data/sound.z` and `data/music/songs.txt` plus the `.mp3` (first-run) or
+  `.ogg` (PC prep) files exist.
 - **`prep.sh` refuses input** — make sure you pass the `HotlineMiami.gmx`
   folder itself (not its parent/zip) and a folder containing `.ogg` music
   files; on failure no partial output is installed.
@@ -230,8 +284,8 @@ assets/music belong to their respective owners. The upstream PSP port
 (`https://github.com/jorgechavezxyz/hotline-psp`) has **no LICENSE file**, and the community
 `HotlineMiami.gmx` source is **not open source** and is licensed for
 non-commercial use only. The prebuilt `hotel-a30` binary includes translated
-game logic derived from that source, and `prep.sh` produces private data from
-your own files. Keep this package and any prepared data private; never
-redistribute game assets, music, generated C++, or prepared `data/`. A public
-release requires permission from the upstream PSP author and compliance with
-the rights holders' terms.
+game logic derived from that source, plus the CC0 minimp3 decoder, and `prep.sh`
+/ first-run setup produce private data from your own files. Keep this package
+and any prepared data private; never redistribute game assets, music, generated
+C++, or prepared `data/`. A public release requires permission from the upstream
+PSP author and compliance with the rights holders' terms.

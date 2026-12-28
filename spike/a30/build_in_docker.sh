@@ -51,7 +51,7 @@ $CC -march=armv7-a -mtune=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -O2 -w -ff
 echo "== compile: a30 platform sources (full + headless variants) + GLES2 backend =="
 for v in full head; do
   case $v in full) D="-DHM_A30_SDL -DHM_A30_GLES";; head) D="";; esac
-  for f in /a30/a30_main.cpp /a30/a30_input.cpp /a30/a30_audio.cpp; do
+  for f in /a30/a30_main.cpp /a30/a30_input.cpp /a30/a30_audio.cpp /a30/a30_extract.cpp; do
     b=$(basename "$f" .cpp)
     $CXX -std=c++17 $BASE $D $INC_A30 -pthread -c "$f" -o "/builddir/obj-$v/$b.o" &
   done
@@ -64,7 +64,7 @@ wait
 # `wait` with no operands reports 0 even when background jobs failed (POSIX):
 # check the objects actually exist before linking.
 for v in full head; do
-  for b in a30_main a30_input a30_audio; do
+  for b in a30_main a30_input a30_audio a30_extract; do
     [ -f "/builddir/obj-$v/$b.o" ] || { echo "FAIL: compile of obj-$v/$b.o did not produce an object"; exit 1; }
   done
 done

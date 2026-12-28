@@ -1,0 +1,37 @@
+// a30_extract.h — first-run extraction of Hotline Miami assets on the A30.
+//
+// Turns a Hotline Miami PSP release zip (HotlineMiami-PSP-v*.zip from
+// github.com/jorgechavezxyz/hotline-psp) or its extracted
+// PSP/GAME/HOTLINE/data folder into the private data/ directory used by
+// hotel-a30. Pure C++/zlib, no SDL or GL: shared by the device binary (with a
+// progress UI) and the host test tool.
+#pragma once
+#include <string>
+
+struct A30ExtractUi {
+  virtual ~A30ExtractUi() = default;
+  // Called whenever the stage text or percentage changes. `pct` is 0..100.
+  virtual void update(const char* stage, int pct, const char* sub) = 0;
+  // Polled during long steps; true aborts the extraction (temp output removed).
+  virtual bool cancelled() { return false; }
+};
+
+struct A30ExtractResult {
+  bool ok = false;
+  std::string error;       // human-readable failure reason when !ok
+  std::string sourceName;  // zip/folder that was used
+};
+
+// True when data/meta.bin, rooms.bin, gfx.bin, sound.z and music/songs.txt exist.
+bool a30DataReady(const std::string& gameDir);
+
+// Looks in gameDir (and its parent) for an extracted PSP data folder or a PSP
+// release zip containing PSP/GAME/HOTLINE/data/{meta,tex,rooms,sound}.z.
+// Returns the path to use as `source` for a30RunPspExtract, or "" if none.
+std::string a30FindPspAssets(const std::string& gameDir);
+
+// Converts the PSP asset source into gameDir/data. All output is written to a
+// temporary directory first and renamed into place only after validation, so
+// an interrupted run never leaves a half-written data/ folder. save.dat and
+// other files in gameDir are never touched.
+A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);

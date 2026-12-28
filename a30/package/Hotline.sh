@@ -5,10 +5,10 @@
 #   /mnt/SDCARD/Roms/A30PORTS/Hotline Miami.sh      this launcher
 #   /mnt/SDCARD/Roms/A30PORTS/Hotline Miami/        game folder (working directory):
 #       hotel-a30                             A30 port binary
-#       data/                                 PRIVATE data prepared on a PC with
-#                                             prep.sh from the player's own
-#                                             HotlineMiami.gmx + music (never
-#                                             shipped in the zip)
+#       data/                                 PRIVATE data prepared either by
+#                                             the first-run setup on the A30
+#                                             from a PSP release zip, or on a
+#                                             PC with prep.sh (never shipped)
 #       README.md, NOTICE.md, LICENSES/, prep.sh, .tools/
 #
 # Start it from the spruceOS menu (or through the build-test harness, which
@@ -107,7 +107,9 @@ log "SELF_DIR=$SELF_DIR GAME=$GAME HOME=$HOME"
 log "SDL_VIDEODRIVER=$SDL_VIDEODRIVER SDL_AUDIODRIVER=$SDL_AUDIODRIVER A30_ROT=$A30_ROT A30_VSYNC=$A30_VSYNC A30_GLOW_SCALE=$A30_GLOW_SCALE"
 log "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
 
-# Refuse to start with missing private data: tell the player what to do.
+# Missing data is not an error here: hotel-a30 starts its first-run setup
+# screen and extracts/prepares data/ from a PSP release zip in this folder
+# (or an extracted PSP/GAME/HOTLINE/data folder). See README.md.
 if [ ! -d "$GAME" ]; then
 	say "Hotline Miami A30: game folder not found: $GAME"
 	say "Extract Hotline-a30.zip into /mnt/SDCARD/Roms/A30PORTS/ so Hotline Miami.sh and Hotline Miami/ sit together."
@@ -115,19 +117,6 @@ if [ ! -d "$GAME" ]; then
 fi
 cd "$GAME" || { say "Hotline Miami A30: cannot enter $GAME"; exit 1; }
 
-MISSING=""
-for f in data/meta.bin data/rooms.bin data/gfx.bin data/sound.z data/music/songs.txt; do
-	[ -f "$f" ] || MISSING="$MISSING $f"
-done
-if [ -n "$MISSING" ]; then
-	say "Hotline Miami A30: game data has not been prepared (missing:$MISSING)."
-	say "Download the game assets from https://github.com/jorgechavezxyz/hotline-psp (data/gmx), then run prep.sh on a PC:"
-	say "  sh Hotline Miami/.tools/prep.sh /path/to/hotline-psp/data/gmx [music-dir]"
-	say "If you used --out DIR, copy the prepared data into Hotline Miami/data/ (or copy the prepared Hotline Miami/ folder)."
-	say "Then launch again from the spruce menu. See Hotline Miami/README.md."
-	log "missing data:$MISSING"
-	exit 1
-fi
 if [ ! -x ./hotel-a30 ]; then
 	say "Hotline Miami A30: missing executable $GAME/hotel-a30 (check file permissions after unzip)."
 	log "missing executable ./hotel-a30"

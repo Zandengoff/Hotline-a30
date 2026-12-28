@@ -196,6 +196,8 @@ static void padActs() {
 #include <GLES2/gl2.h>
 #include "a30_input.h"
 #include "a30_audio.h"
+#include "a30_extract.h"
+#include "a30_font.h"
 
 // ---- window + GLES2 present (DESIGN.md §2.4; AM2R a30.c:488-515 pattern)
 static const int PANEL_W = 480, PANEL_H = 640;   // the portrait panel (device.md:44-45)
@@ -346,6 +348,213 @@ static void presentA30() {
 #endif
   SDL_GL_SwapWindow(window);                                          // vsynced: this is the "wait for the refresh" (DESIGN.md §2.3)
 }
+
+
+// ---- first-run asset extraction UI (PaperBoat A30BootScreen-style) --------
+#if defined(HM_A30_GLES)
+namespace {
+constexpr int BOOT_W = 640, BOOT_H = 480;
+struct BootColor { uint8_t r, g, b; };
+constexpr BootColor kBootBg{20, 18, 27};
+constexpr BootColor kBootCard{34, 31, 45};
+constexpr BootColor kBootPink{255, 62, 138};
+constexpr BootColor kBootTeal{54, 222, 208};
+constexpr BootColor kBootCream{245, 240, 230};
+constexpr BootColor kBootYellow{255, 210, 54};
+constexpr BootColor kBootOrange{255, 146, 48};
+constexpr BootColor kBootDim{150, 146, 164};
+constexpr BootColor kBootRed{236, 64, 64};
+
+struct BootCanvas {
+  std::vector<uint8_t> px;
+  BootCanvas() : px((size_t)BOOT_W * BOOT_H * 4, 0) {}
+  void clear(BootColor c) {
+    for (size_t i = 0; i < (size_t)BOOT_W * BOOT_H; i++) {
+      uint8_t* p = &px[i * 4];
+      p[0] = c.r; p[1] = c.g; p[2] = c.b; p[3] = 255;
+    }
+  }
+  void rect(int x0, int y0, int x1, int y1, BootColor c) {
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
+    if (x1 > BOOT_W) x1 = BOOT_W; if (y1 > BOOT_H) y1 = BOOT_H;
+    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
+      uint8_t* p = &px[((size_t)y * BOOT_W + x) * 4];
+      p[0] = c.r; p[1] = c.g; p[2] = c.b; p[3] = 255;
+    }
+  }
+  void frame(int x0, int y0, int x1, int y1, BootColor c, int t = 2) {
+    rect(x0, y0, x1, y0 + t, c); rect(x0, y1 - t, x1, y1, c);
+    rect(x0, y0, x0 + t, y1, c); rect(x1 - t, y0, x1, y1, c);
+  }
+  void text(int x, int y, int scale, BootColor c, const char* t) {
+    if (!t) return;
+    for (; *t; t++) {
+      unsigned ch = (unsigned char)*t;
+      if (ch < 0x20 || ch > 0x7E) { x += 8 * scale; continue; }
+      const uint8_t* g = kA30Font[ch - 0x20];
+      for (int gy = 0; gy < 8; gy++) for (int gx = 0; gx < 8; gx++) {
+        if (g[gy] & (1u << gx)) rect(x + gx * scale, y + gy * scale, x + (gx + 1) * scale, y + (gy + 1) * scale, c);
+      }
+      x += 8 * scale;
+    }
+  }
+  int textWidth(const char* t, int scale) { return (int)strlen(t) * 8 * scale; }
+  void textCentered(int cx, int y, int scale, BootColor c, const char* t) {
+    text(cx - textWidth(t, scale) / 2, y, scale, c, t);
+  }
+  int wrap(int x, int y, int scale, BootColor c, const std::string& msg, int maxCols, int maxLines) {
+    int line = 0;
+    size_t i = 0;
+    while (i < msg.size() && line < maxLines) {
+      while (i < msg.size() && (msg[i] == '\n' || msg[i] == ' ')) i++;
+      if (i >= msg.size()) break;
+      size_t end = i;
+      size_t lastSpace = std::string::npos;
+      while (end < msg.size() && msg[end] != '\n') {
+        if (msg[end] == ' ') lastSpace = end;
+        if ((int)(end - i + 1) > maxCols) break;
+        end++;
+      }
+      size_t cut = end;
+      if (end < msg.size() && msg[end] != '\n' && lastSpace != std::string::npos && lastSpace > i) cut = lastSpace;
+      if ((int)(cut - i) > maxCols) cut = i + (size_t)maxCols;
+      std::string ln = msg.substr(i, cut - i);
+      text(x, y + line * (9 * scale + 4), scale, c, ln.c_str());
+      line++;
+      i = (cut < end) ? cut : end;
+      if (i < msg.size() && msg[i] == '\n') i++;
+    }
+    return line;
+  }
+};
+
+GLuint bootTex = 0;
+void bootPresent(const BootCanvas& cv) {
+  if (!bootTex) {
+    glGenTextures(1, &bootTex);
+    glBindTexture(GL_TEXTURE_2D, bootTex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, BOOT_W, BOOT_H, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  }
+  glBindTexture(GL_TEXTURE_2D, bootTex);
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+  glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, BOOT_W, BOOT_H, GL_RGBA, GL_UNSIGNED_BYTE, cv.px.data());
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glViewport(0, 0, PANEL_W, PANEL_H);
+  glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST);
+  glUseProgram(presentProg);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, bootTex);
+  glBindBuffer(GL_ARRAY_BUFFER, 0);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, presentQuad);
+  glEnableVertexAttribArray(0);
+  glDisableVertexAttribArray(1); glDisableVertexAttribArray(2);
+  glClearColor(0.f, 0.f, 0.f, 1.f);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  SDL_GL_SwapWindow(window);
+}
+
+void bootChrome(BootCanvas& cv) {
+  cv.clear(kBootBg);
+  cv.rect(0, 0, BOOT_W, 4, kBootPink);
+  // left title card
+  cv.rect(8, 8, 182, 172, kBootCard);
+  cv.frame(8, 8, 182, 172, kBootPink, 2);
+  const char* l1 = "HOTLINE";
+  const char* l2 = "MIAMI";
+  const char* l3 = "A30 PORT";
+  cv.textCentered(95, 34, 3, kBootTeal, l1);
+  cv.textCentered(95, 74, 3, kBootPink, l2);
+  cv.textCentered(95, 124, 2, kBootCream, l3);
+}
+
+void bootScreen(const char* stage, int pct, const char* sub) {
+  BootCanvas cv;
+  bootChrome(cv);
+  const int tx = 194;
+  cv.text(tx, 24, 3, kBootPink, "FIRST-RUN SETUP");
+  cv.text(tx, 62, 2, kBootCream, "GAME DATA EXTRACTION");
+  char pb[16];
+  snprintf(pb, sizeof pb, "%d%%", pct < 0 ? 0 : pct);
+  cv.text(tx, 92, 5, kBootCream, pb);
+  // progress bar
+  cv.rect(tx, 150, tx + 420, 182, kBootCard);
+  cv.frame(tx, 150, tx + 420, 182, kBootPink, 2);
+  int inner = 420 - 8;
+  int fill = inner * (pct < 0 ? 0 : pct) / 100;
+  if (fill > 0) {
+    cv.rect(tx + 4, 154, tx + 4 + fill, 178, kBootYellow);
+    cv.rect(tx + 4, 154, tx + 4 + fill, 158, kBootCream);
+  }
+  cv.text(tx, 200, 2, kBootCream, stage ? stage : "");
+  if (sub && sub[0]) {
+    char sb[40];
+    snprintf(sb, sizeof sb, "%.27s", sub);
+    cv.text(tx, 230, 2, kBootTeal, sb);
+  }
+  cv.text(tx, 300, 2, kBootOrange, "THIS HAPPENS ONCE.");
+  cv.text(tx, 330, 2, kBootOrange, "EXTRACTION CAN TAKE");
+  cv.text(tx, 358, 2, kBootOrange, "SEVERAL MINUTES.");
+  cv.text(tx, 398, 2, kBootRed, "DO NOT POWER OFF");
+  bootPresent(cv);
+}
+
+void bootFailScreen(const std::string& error) {
+  BootCanvas cv;
+  cv.clear(kBootBg);
+  cv.rect(0, 0, BOOT_W, 4, kBootRed);
+  cv.text(28, 26, 3, kBootPink, "FIRST-RUN SETUP FAILED");
+  cv.rect(28, 62, 612, 64, kBootPink);
+  std::string e = error.empty() ? "Could not prepare the game data." : error;
+  cv.wrap(28, 84, 2, kBootCream, e, 37, 4);
+  cv.wrap(28, 224, 2, kBootDim,
+          "Put the PSP release zip from\ngithub.com/jorgechavezxyz/hotline-psp\nin the Hotline Miami folder, or\nprepare data on a PC with prep.sh,\nthen launch again.",
+          37, 6);
+  cv.text(28, 424, 2, kBootYellow, "PRESS ANY BUTTON TO QUIT.");
+  bootPresent(cv);
+}
+
+void bootWaitButton() {
+  for (;;) {
+    SDL_Event ev;
+    while (SDL_PollEvent(&ev)) {
+      if (ev.type == SDL_QUIT) return;
+      if (ev.type == SDL_KEYDOWN || ev.type == SDL_JOYBUTTONDOWN || ev.type == SDL_CONTROLLERBUTTONDOWN) return;
+    }
+    SDL_Delay(16);
+  }
+}
+
+struct BootExtractUi : A30ExtractUi {
+  std::string stage, sub;
+  int pct = 0;
+  uint32_t lastDraw = 0;
+  bool quit = false;
+
+  void pollQuit() {
+    SDL_Event ev;
+    while (SDL_PollEvent(&ev)) if (ev.type == SDL_QUIT) quit = true;
+  }
+  void update(const char* st, int p, const char* sb) override {
+    if (st) stage = st;
+    if (sb) sub = sb;
+    pct = p;
+    uint32_t now = SDL_GetTicks();
+    if (now - lastDraw >= 40) {
+      lastDraw = now;
+      pollQuit();
+      bootScreen(stage.c_str(), pct, sub.c_str());
+    }
+  }
+  bool cancelled() override { pollQuit(); return quit; }
+};
+}  // namespace
+#endif  // HM_A30_GLES
 
 // ---- spruceOS menu artwork (JSR/RCR pattern) ------------------------------
 // Once the title screen has been drawn, grab it from the screen FBO and write
@@ -722,6 +931,43 @@ int main(int argc, char** argv) {
          "no"
 #endif
   );
+#if defined(HM_A30_SDL) && defined(HM_A30_GLES)
+  if (!hmr && !a30DataReady(data)) {
+    if (!gfxA30Init()) { a30Log("A30: GL/window init failed for first-run setup\n"); logClose(); return 1; }
+    std::string src = a30FindPspAssets(".");
+    if (src.empty()) {
+      std::string msg = "No PSP game assets were found. Put HotlineMiami-PSP-v*.zip (from the Hotline Miami PSP project) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
+      a30Log("first-run setup: %s\n", msg.c_str());
+      bootFailScreen(msg);
+      bootWaitButton();
+      logClose();
+      return 1;
+    }
+    a30Log("first-run setup: source=%s\n", src.c_str());
+    BootExtractUi ui;
+    ui.update("Looking for game assets", 2, src.c_str());
+    A30ExtractResult er = a30RunPspExtract(".", src, &ui);
+    if (!er.ok) {
+      a30Log("first-run setup failed: %s\n", er.error.c_str());
+      bootFailScreen(er.error);
+      bootWaitButton();
+      logClose();
+      return 1;
+    }
+    a30Log("first-run setup complete: %s\n", er.sourceName.c_str());
+    if (!a30DataReady(data)) {
+      std::string msg = "Prepared data did not validate after extraction.";
+      a30Log("first-run setup: %s\n", msg.c_str());
+      bootFailScreen(msg);
+      bootWaitButton();
+      logClose();
+      return 1;
+    }
+    // Let the 100% screen show briefly before the title loads.
+    bootScreen("Prepared data installed", 100, er.sourceName.c_str());
+    SDL_Delay(200);
+  }
+#endif
   rt_clock = nowUs;                            // engine.h:25; feeds tLogic/tDraw (engine.cpp:575,596)
   rt_log = [](const char* w) { a30Log("[warn] step %d: %s\n", frameNo, w); };   // psp_main.cpp:169
   uint32_t t = nowUs();

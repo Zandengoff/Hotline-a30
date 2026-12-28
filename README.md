@@ -46,17 +46,21 @@ original PSP port.
 - **60 Hz fixed-step game loop** with replay-verified deterministic game logic
   and matching ARM checksums.
 - **Audio** through SDL2/ALSA, with Ogg Vorbis music decoded on a dedicated
-  thread via patched `stb_vorbis`; sound effects use the port's compressed
-  sound pack.
+  thread via patched `stb_vorbis`, or the PSP release's MP3 music decoded via
+  the bundled CC0 `minimp3`; sound effects use the port's compressed sound
+  pack.
 - **Input**: analog stick movement, face-button aiming, R1 attack, L1
   pickup/throw, three layouts (Modern, Classic, D-Pad), and A30 prompt art.
   Physical **A** also activates arrow-marked interaction points (and pauses
   movement for that press).
 - **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
   spruceOS from Menu.
-- **Data-free package**: prebuilt stripped ARMv7 binary, launcher and PC-side
-  `prep.sh` that converts your downloaded game assets into private runtime
-  data; no assets or generated game C++ are shipped.
+- **First-run setup**: put the Hotline Miami PSP release zip (or its extracted
+  `PSP/GAME/HOTLINE/data` folder) in the game folder and the A30 converts it
+  on first launch, with a progress screen, into the private `data/` directory.
+- **Data-free package**: prebuilt stripped ARMv7 binary, launcher, on-device
+  first-run setup, and PC-side `prep.sh` that converts `data/gmx`; no assets
+  or generated game C++ are shipped.
 
 ## Install
 
@@ -76,25 +80,48 @@ Download them from the original PSP project:
 
 **https://github.com/jorgechavezxyz/hotline-psp**
 
-The tested revision is `12466cd`; the assets are in its `data/gmx/` folder
-(the folders `data/gmx/objects/`, `scripts/`, `sprites/`, `rooms/`, `fonts/`,
-`background/`, `sound/audio/` and the music `.ogg` files in `datafiles/`).
+The tested revision is `12466cd`; the GameMaker source/assets are in its
+`data/gmx/` folder (the folders `data/gmx/objects/`, `scripts/`, `sprites/`,
+`rooms/`, `fonts/`, `background/`, `sound/audio/` and the music `.ogg` files
+in `datafiles/`). The project also publishes a **PSP release zip**
+(`HotlineMiami-PSP-v1.3.zip` is the tested one:
+<https://github.com/jorgechavezxyz/hotline-psp/releases>) whose
+`PSP/GAME/HOTLINE/data` files the A30's first-run setup can convert directly
+on the device.
 
-### Steps
+### Steps (first-run setup on the A30 — no PC data prep needed)
 
 1. Download `Hotline-a30.zip` from this repository's
    [Releases](../../releases/latest).
-2. Download the game assets from
-   <https://github.com/jorgechavezxyz/hotline-psp>:
+2. Download the PSP release zip `HotlineMiami-PSP-v1.3.zip` from
+   <https://github.com/jorgechavezxyz/hotline-psp/releases>.
+3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
+4. Copy `HotlineMiami-PSP-v1.3.zip` into
+   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (or put the zip next to the
+   game folder in `A30PORTS/`; you can also extract the zip and leave its
+   `PSP/GAME/HOTLINE/data/` folder inside `Hotline Miami/`).
+5. Launch **Hotline Miami** from **Games → Ports** in spruceOS. The first-run
+   setup screen converts the PSP data into `Hotline Miami/data/` (A30 prompt
+   badges, A30 title wordmark, GLES2 atlas, rooms, sounds and the MP3
+   soundtrack). Several minutes and about 300 MB of free space are needed
+   during setup; do not power off. Later launches go straight to the game and
+   `save.dat` is preserved. The source zip can be deleted afterwards.
+
+### Alternative: prepare data on a PC from `data/gmx`
+
+For the full-quality PC conversion (original `data/gmx` PNGs and OGG music):
+
+1. Clone the PSP project at the tested revision:
 
    ```sh
    git clone https://github.com/jorgechavezxyz/hotline-psp
    git -C hotline-psp checkout 12466cd
    ```
 
-3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
-4. Prepare the private game data on a PC, passing the PSP project's
-   `data/gmx` folder to `prep.sh` (run from the extracted package):
+2. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/` (or anywhere
+   on the PC).
+3. Run `prep.sh` from the extracted package, passing the PSP project's
+   `data/gmx` folder:
 
    ```sh
    sh "/path/to/Hotline Miami/.tools/prep.sh" /path/to/hotline-psp/data/gmx
@@ -102,8 +129,9 @@ The tested revision is `12466cd`; the assets are in its `data/gmx/` folder
 
    This creates `Hotline Miami/data/` next to the launcher. If you prepared it
    elsewhere with `--out DIR`, copy the contents of `DIR` into
-   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/data/`.
-5. Launch **Hotline Miami** from **Games → Ports** in spruceOS.
+   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/data/`. PC prep requires Python 3
+   with `numpy` and `Pillow` and about 400 MB free space.
+4. Launch **Hotline Miami** from **Games → Ports** in spruceOS.
 
 Expected layout on the SD card:
 
@@ -112,18 +140,19 @@ Expected layout on the SD card:
   Hotline Miami.sh
   Hotline Miami/
     hotel-a30
-    data/                    # prepared privately from your downloaded assets
+    data/                    # prepared privately on device or PC
       meta.bin
       rooms.bin
       gfx.bin
       sound.z
       music/
-        *.ogg
+        *.mp3 (first-run) or *.ogg (PC prep)
         songs.txt
     README.md
     NOTICE.md
     LICENSES/
     .tools/prep.sh
+    # optionally HotlineMiami-PSP-v1.3.zip for first-run setup
 ```
 
 The first title-screen visit generates menu artwork from the game's own data at
@@ -217,8 +246,12 @@ Technical notes and implementation details:
 - The Mali-400 is OpenGL ES 2.0 only; some rotated pixel-art sampling shimmer
   may remain, and the credits glow uses a reduced-resolution layer by default
   to hold 60 fps.
-- The package is data-free: you must obtain the game assets from the original
-  PSP project and prepare them on a PC before first launch.
+- The package is data-free: you must obtain the PSP release zip or `data/gmx`
+  from the original PSP project and prepare `data/` (on-device first-run
+  setup or PC `prep.sh`) before playing.
+- First-run setup uses the PSP release's palette textures (slightly lower
+  color depth on a few large sprites) and MP3 music; PC `prep.sh` from
+  `data/gmx` is the full-quality path with OGG music.
 - Not tested on A30 operating systems other than spruceOS.
 
 ## Upstream and credits
@@ -230,6 +263,8 @@ Technical notes and implementation details:
   community GameMaker source used by the PSP project (pinned at `d7dc510`)
 - [nothings/stb](https://github.com/nothings/stb) — `stb_vorbis` Ogg Vorbis
   decoder (MIT / Public Domain)
+- [lieff/minimp3](https://github.com/lieff/minimp3) — MP3 decoder for the
+  PSP release soundtrack on first-run setup (CC0 / Public Domain)
 - Hotline Miami was created by Jonatan Söderström and Dennis Wedin (Dennaton
   Games) and published by Devolver Digital. The game, its art and its music
   belong to their respective owners. Buy the game:
@@ -239,13 +274,13 @@ Technical notes and implementation details:
 
 This repository contains **no game assets, music, or generated game C++**.
 The prebuilt binary shipped in release zips contains compiled translated game
-logic derived from the community game project, and the preparation tools
-produce private data from assets you download separately. The upstream PSP
-project has **no LICENSE file**, and the community GameMaker source is
-**not open source** and is licensed for non-commercial use only. No public
-license is granted for this port's code; a public release requires permission
-from the `hotline-psp` author and compliance with the game rights holders'
-terms.
+logic derived from the community game project plus the CC0/minimp3 decoder, and
+the first-run setup / preparation tools produce private data from assets you
+download separately. The upstream PSP project has **no LICENSE file**, and the
+community GameMaker source is **not open source** and is licensed for
+non-commercial use only. No public license is granted for this port's code; a
+public release requires permission from the `hotline-psp` author and
+compliance with the game rights holders' terms.
 
 See [`NOTICE.md`](NOTICE.md) and [`LICENSES/`](LICENSES/) for provenance and
 third-party license texts. This is engineering provenance, not legal advice.

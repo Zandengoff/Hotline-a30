@@ -1,8 +1,10 @@
 # Data-free A30 package
 
 This directory builds the data-free Miyoo A30 package
-(`a30/dist/Hotline-a30.zip`) and its PC-side preparation tooling. The package
-contains no game assets, music, saves, or generated game C++.
+(`a30/dist/Hotline-a30.zip`) and its preparation tooling. The package contains
+no game assets, music, saves, or generated game C++. Its binary supports both
+first-run extraction from the PSP project's release zip on the device and the
+PC-side `prep.sh` conversion from the PSP project's `data/gmx`.
 
 See [`package/README.md`](package/README.md) for the user-facing install and
 prep instructions and [`package/NOTICE.md`](package/NOTICE.md) for provenance
@@ -16,11 +18,12 @@ a30/
   pins.env                       binary and prep-output hashes
   tools/build_package.py         stage, strip, gate, verify data-free, zip
   tools/test_package.sh          end-to-end host test of the built zip
+  tools/test_first_run.sh        host test of the PSP-zip/folder extractor
   package/
     Hotline.sh                   launcher (packaged as Hotline Miami.sh)
     README.md                    packaged README
     NOTICE.md                    packaged notices
-    licenses/                    third-party license texts
+    licenses/                    third-party license texts (incl. minimp3)
     tools/prep.sh                PC prep wrapper
     tools/prep.py                prep implementation
     tools/export_pack_a30.py     A30 pack exporter
@@ -36,6 +39,10 @@ override with `A30_IMAGE`):
 ```sh
 sh a30/build.sh
 sh a30/tools/test_package.sh
+# optional, with a PSP release zip handy:
+HOTLINE_PSP_ZIP=/path/to/HotlineMiami-PSP-v1.3.zip sh a30/tools/test_package.sh
+# or on its own (compiles the host extractor with g++):
+sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip
 ```
 
 `build_package.py`:
@@ -52,9 +59,11 @@ sh a30/tools/test_package.sh
 
 `test_package.sh` extracts the zip, checks permissions and syntax, runs
 `prep.sh` against `upstream/hotline-psp/data/gmx` (the assets downloaded from
-the original PSP project), and verifies the prepared data hashes, the 23
-copied OGGs, temp cleanup, bad-input handling and the launcher's missing-data
-message.
+the original PSP project), verifies the prepared data hashes, the 23 copied
+OGGs, temp cleanup and bad-input handling, checks that the launcher passes
+missing `data/` through to `hotel-a30`'s first-run setup, and (when
+`HOTLINE_PSP_ZIP` is set) runs `test_first_run.sh` to convert a PSP release
+zip and an extracted folder on the host.
 
 ## Current source and binary pins
 
@@ -62,8 +71,8 @@ See [`pins.env`](pins.env) for the authoritative values:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `spike/a30/bin/hotel-a30` (unstripped) | 4,468,004 | `570bae0f4ad89125569c1686289ff32f3b398bda55d28f98d2c39e6e81167755` |
-| `Hotline Miami/hotel-a30` (stripped) | 3,763,812 | `b85034d1ce4db51a2164b0495f149161f84d5ab1357996516f38f2846b8cd933` |
+| `spike/a30/bin/hotel-a30` (unstripped) | 4,611,160 | `88e1e23d10a1c6fa777c800193ef50c6d25b0cdd9b1cf81130438cac2ac20fd0` |
+| `Hotline Miami/hotel-a30` (stripped) | 3,886,724 | `d5fffec68a9bd74de465de7c361423e915c3d0010e8c064bf8f90930d53f6f14` |
 | `Hotline Miami/.tools/mksongs-host` | 94,144 | `12ce4a9c95192f12d5e76324bea7f212c5427b85a20544579ff2fc548ae4dee1` |
 
 The launcher installs as `Hotline Miami.sh`; the package's `.tools/prep.sh`

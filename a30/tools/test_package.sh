@@ -38,7 +38,7 @@ check_size() {
 T="$(mktemp -d "${TMPDIR:-/tmp}/hotline-g4-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT HUP INT TERM
 
-echo "== [1/5] zip structure and data-free check =="
+echo "== [1/6] zip structure and data-free check =="
 echo "zip: $ZIP ($(wc -c < "$ZIP" | tr -d ' ') bytes)"
 zipinfo -1 "$ZIP" | sort
 if zipinfo -1 "$ZIP" | grep -E '(^|/)data/|\.ogg$|\.wav$|\.gmx$|pix\.bin$|meta\.bin$|rooms\.bin$|gfx\.bin$|sound\.z$|songs\.txt$'; then
@@ -46,7 +46,7 @@ if zipinfo -1 "$ZIP" | grep -E '(^|/)data/|\.ogg$|\.wav$|\.gmx$|pix\.bin$|meta\.
 fi
 ok "zip has no data/, pix.bin, meta/rooms/gfx/sound/songs or OGG files"
 
-echo "== [2/5] extract + permissions =="
+echo "== [2/6] extract + permissions =="
 mkdir -p "$T/pkg"
 unzip -q "$ZIP" -d "$T/pkg"
 for pair in "Hotline Miami.sh:755" "Hotline Miami/.tools/prep.sh:755" "Hotline Miami/hotel-a30:755" "Hotline Miami/.tools/mksongs-host:755"; do
@@ -63,7 +63,7 @@ sh -n "$T/pkg/Hotline Miami/.tools/prep.sh" || fail "prep.sh syntax"
 file -b "$T/pkg/Hotline Miami/hotel-a30"
 ok "sh -n syntax OK for Hotline Miami.sh and prep.sh"
 
-echo "== [3/5] prep.sh end-to-end (vendored .gmx + default music dir) =="
+echo "== [3/6] prep.sh end-to-end (vendored .gmx + default music dir) =="
 sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$GMX"
 D="$T/pkg/Hotline Miami/data"
 check_size "$D/meta.bin" "$EXPECT_META_SIZE" meta.bin
@@ -93,7 +93,7 @@ leftovers=$(find "$T/pkg" -name '.hotline-prep-*' -o -name '__pycache__' -o -nam
 ok "no temp dirs or __pycache__ leftovers in package tree"
 [ ! -e "$T/pkg/Hotline Miami/log.txt" ] && [ ! -e "$T/pkg/Hotline Miami/save.dat" ] || fail "prep wrote runtime files"
 
-echo "== [4/5] prep.sh rejects wrong input =="
+echo "== [4/6] prep.sh rejects wrong input =="
 mkdir -p "$T/empty-music"
 if sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$GMX" "$T/empty-music" --out "$T/bad-out" >"$T/bad.log" 2>&1; then
 	fail "prep.sh accepted an empty music dir"
@@ -102,21 +102,34 @@ grep -q "no .ogg files" "$T/bad.log" || { cat "$T/bad.log"; fail "missing clear 
 [ ! -e "$T/bad-out" ] || fail "prep.sh created output for bad input"
 ok "empty music dir rejected with clear error, no output created"
 
-echo "== [5/5] Hotline Miami.sh missing-data error path =="
+echo "== [5/6] Hotline Miami.sh hands missing data to the binary (first-run setup) =="
 mkdir -p "$T/nodata"
 unzip -q "$ZIP" -d "$T/nodata"
+# Replace the ARM binary with a host stub (the launcher itself is POSIX sh).
+cat > "$T/nodata/Hotline Miami/hotel-a30" <<'STUB'
+#!/bin/sh
+printf 'STUB cwd=%s args=%s HOME=%s\n' "$PWD" "$*" "$HOME"
+exit 0
+STUB
+chmod 755 "$T/nodata/Hotline Miami/hotel-a30"
 set +e
 HOME="$T/fake-home" HOTLINE_LAUNCHER_LOG="$T/launcher.log" \
 	sh "$T/nodata/Hotline Miami.sh" >"$T/nodata.out" 2>&1
 rc=$?
 set -e
-[ "$rc" -eq 1 ] || { cat "$T/nodata.out"; fail "launcher exit $rc != 1 for missing data"; }
-grep -q "game data has not been prepared" "$T/nodata.out" || { cat "$T/nodata.out"; fail "launcher error message missing"; }
-grep -q "missing: data/meta.bin data/rooms.bin data/gfx.bin data/sound.z data/music/songs.txt" "$T/nodata.out" || { cat "$T/nodata.out"; fail "missing files list wrong"; }
-grep -q "prep.sh" "$T/nodata.out" || fail "launcher error does not mention prep.sh"
+[ "$rc" -eq 0 ] || { cat "$T/nodata.out"; fail "launcher exit $rc != 0 when binary handles first-run setup"; }
+grep -q "^STUB cwd=$T/nodata/Hotline Miami args=data HOME=$T/fake-home$" "$T/nodata.out" || { cat "$T/nodata.out"; fail "launcher did not start hotel-a30 data in the game folder"; }
+grep -q "game data has not been prepared" "$T/nodata.out" && fail "launcher still refuses missing data instead of first-run setup"
 [ ! -e "$T/nodata/Hotline Miami/log.txt" ] || fail "launcher wrote log.txt before game start"
 [ ! -e "$T/nodata/Hotline Miami/data" ] || fail "launcher created data dir"
-ok "Hotline Miami.sh refuses missing data with clear message (exit 1), no log.txt touched"
+ok "Hotline Miami.sh starts hotel-a30 data even when data/ is missing (first-run setup handles it)"
+
+echo "== [6/6] first-run extraction from a PSP release zip =="
+if [ -n "${HOTLINE_PSP_ZIP:-}" ] && [ -f "$HOTLINE_PSP_ZIP" ]; then
+	sh "$HERE/test_first_run.sh" "$HOTLINE_PSP_ZIP"
+else
+	echo "SKIP: set HOTLINE_PSP_ZIP=/path/to/HotlineMiami-PSP-v1.3.zip to run the first-run extraction test"
+fi
 
 echo
 echo "ALL PACKAGE TESTS PASSED"
