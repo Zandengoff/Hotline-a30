@@ -73,8 +73,8 @@ See [`pins.env`](pins.env) for the authoritative values:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `spike/a30/bin/hotel-a30` (unstripped) | 4,728,308 | `3ddeae54bd7ad79a3e47d8f75a7527ac61728763b9669591c8348b6af4601a2a` |
-| `Hotline Miami/hotel-a30` (stripped) | 3,980,972 | `8a7cc2dc028c3873e509c06b9440f7d5d482a883605f21d35b67b9f7f1602f68` |
+| `spike/a30/bin/hotel-a30` (unstripped) | 4,746,884 | `4f4a178fc05ea544bc43a4a0ce4981faeecf854dea011383c80ed30c701f775c` |
+| `Hotline Miami/hotel-a30` (stripped) | 3,993,260 | `83b648558df14d11cbbb4e6a581925ac69d68cc7f8276f174bbcfdf5f777b2a1` |
 | `Hotline Miami/.tools/mksongs-host` | 94,144 | `12ce4a9c95192f12d5e76324bea7f212c5427b85a20544579ff2fc548ae4dee1` |
 
 The launcher installs as `Hotline Miami.sh`; the package's `.tools/prep.sh`

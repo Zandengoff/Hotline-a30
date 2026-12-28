@@ -6,7 +6,9 @@
 // hotel-a30. Pure C++/zlib, no SDL or GL: shared by the device binary (with a
 // progress UI) and the host test tool.
 #pragma once
+#include <cstdint>
 #include <string>
+#include <vector>
 
 struct A30ExtractUi {
   virtual ~A30ExtractUi() = default;
@@ -51,3 +53,17 @@ A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string&
 // Same as a30RunPspExtract, but accepts either a GMX project folder/project
 // file or a PSP asset source and chooses the matching converter.
 A30ExtractResult a30RunFirstRunExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);
+
+// Small RGBA mask sprites for the first-run boot background collage.
+struct A30MaskPreview {
+  int w = 0, h = 0;
+  std::vector<uint8_t> rgba;
+};
+
+// Best-effort load of the game's playable mask sprites (rooster, bat, camel,
+// ...) for the boot-screen collage. Works from a GMX project (PNG frames) or
+// a PSP release zip/folder (mask sprites decoded from meta.z/tex.z; pass the
+// compiled sprite-name table to map names to sprite indices). Returns true
+// if at least one mask was loaded; failure leaves out empty.
+bool a30LoadMaskPreviews(const std::string& source, const char* const* spriteNames, int spriteNameCount,
+                         std::vector<A30MaskPreview>& out);

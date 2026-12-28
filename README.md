@@ -58,9 +58,10 @@ original PSP port.
 - **First-run setup**: put either the Hotline Miami PSP release zip (or its
   extracted `PSP/GAME/HOTLINE/data` folder) or the GMX source project
   (`HotlineMiami.project.gmx` + `datafiles/*.ogg`) in the game folder and the
-  A30 converts it on first launch, with a progress screen, into the private
-  `data/` directory. A GMX project is preferred when present (full-quality
-  original PNG/OGG/WAV conversion).
+  A30 converts it on first launch into the private `data/` directory. The
+  setup screen shows progress over a scattered collage of the game's mask
+  portraits. A GMX project is preferred when present (full-quality original
+  PNG/OGG/WAV conversion).
 - **Data-free package**: prebuilt stripped ARMv7 binary, launcher, on-device
   first-run setup, and PC-side `prep.sh` that converts `data/gmx`; no assets
   or generated game C++ are shipped.

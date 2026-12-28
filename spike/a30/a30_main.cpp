@@ -374,6 +374,24 @@ struct BootCanvas {
       p[0] = c.r; p[1] = c.g; p[2] = c.b; p[3] = 255;
     }
   }
+  void load(const std::vector<uint8_t>& bg) {
+    if (bg.size() == (size_t)BOOT_W * BOOT_H * 4) px = bg;
+  }
+  static void blendPixel(uint8_t* p, uint8_t r, uint8_t g, uint8_t b, int a) {
+    if (a <= 0) return;
+    if (a > 255) a = 255;
+    int ia = 255 - a;
+    p[0] = (uint8_t)((r * a + p[0] * ia + 127) / 255);
+    p[1] = (uint8_t)((g * a + p[1] * ia + 127) / 255);
+    p[2] = (uint8_t)((b * a + p[2] * ia + 127) / 255);
+    p[3] = 255;
+  }
+  void blendRect(int x0, int y0, int x1, int y1, BootColor c, int a) {
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
+    if (x1 > BOOT_W) x1 = BOOT_W; if (y1 > BOOT_H) y1 = BOOT_H;
+    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++)
+      blendPixel(&px[((size_t)y * BOOT_W + x) * 4], c.r, c.g, c.b, a);
+  }
   void rect(int x0, int y0, int x1, int y1, BootColor c) {
     if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
     if (x1 > BOOT_W) x1 = BOOT_W; if (y1 > BOOT_H) y1 = BOOT_H;
@@ -387,15 +405,18 @@ struct BootCanvas {
     rect(x0, y0, x0 + t, y1, c); rect(x1 - t, y0, x1, y1, c);
   }
   void text(int x, int y, int scale, BootColor c, const char* t) {
+    textScaled(x, y, scale, scale, c, t);
+  }
+  void textScaled(int x, int y, int sx, int sy, BootColor c, const char* t) {
     if (!t) return;
     for (; *t; t++) {
       unsigned ch = (unsigned char)*t;
-      if (ch < 0x20 || ch > 0x7E) { x += 8 * scale; continue; }
+      if (ch < 0x20 || ch > 0x7E) { x += 8 * sx; continue; }
       const uint8_t* g = kA30Font[ch - 0x20];
       for (int gy = 0; gy < 8; gy++) for (int gx = 0; gx < 8; gx++) {
-        if (g[gy] & (1u << gx)) rect(x + gx * scale, y + gy * scale, x + (gx + 1) * scale, y + (gy + 1) * scale, c);
+        if (g[gy] & (1u << gx)) rect(x + gx * sx, y + gy * sy, x + (gx + 1) * sx, y + (gy + 1) * sy, c);
       }
-      x += 8 * scale;
+      x += 8 * sx;
     }
   }
   int textWidth(const char* t, int scale) { return (int)strlen(t) * 8 * scale; }
@@ -429,6 +450,73 @@ struct BootCanvas {
 };
 
 GLuint bootTex = 0;
+std::vector<uint8_t> bootCollageBg;
+
+void bootSetMaskPreviews(const std::vector<A30MaskPreview>& masks) {
+  BootCanvas cv;
+  const BootColor top{46, 28, 54}, bot{16, 12, 26};
+  for (int y = 0; y < BOOT_H; y++) {
+    int t = y * 255 / (BOOT_H - 1);
+    uint8_t r = (uint8_t)((top.r * (255 - t) + bot.r * t + 127) / 255);
+    uint8_t g = (uint8_t)((top.g * (255 - t) + bot.g * t + 127) / 255);
+    uint8_t b = (uint8_t)((top.b * (255 - t) + bot.b * t + 127) / 255);
+    BootColor rowc{r, g, b};
+    for (int x = 0; x < BOOT_W; x++) {
+      uint8_t* p = &cv.px[((size_t)y * BOOT_W + x) * 4];
+      p[0] = rowc.r; p[1] = rowc.g; p[2] = rowc.b; p[3] = 255;
+    }
+  }
+  if (!masks.empty()) {
+    // PaperBoat-style overlapping mask collage, but with scattered positions,
+    // varied sizes/alpha and shuffled masks instead of a visible grid.
+    uint32_t rng = 0x9E3779B9u;
+    auto nextRand = [&]() {
+      rng ^= rng << 13;
+      rng ^= rng >> 17;
+      rng ^= rng << 5;
+      return rng;
+    };
+    std::vector<int> order(masks.size());
+    for (size_t i = 0; i < order.size(); i++) order[i] = (int)i;
+    for (size_t i = order.size(); i > 1; i--) {
+      size_t j = (size_t)(nextRand() % (uint32_t)i);
+      std::swap(order[i - 1], order[j]);
+    }
+    const int tiles = 130;
+    for (int n = 0; n < tiles; n++) {
+      int size = 58 + (int)(nextRand() % 58);                  // 58..115 px
+      int x0 = (int)(nextRand() % (uint32_t)(BOOT_W + 80)) - 40;
+      int y0 = (int)(nextRand() % (uint32_t)(BOOT_H + 80)) - 40;
+      int alpha = 135 + (int)(nextRand() % 80);               // 135..214
+      bool flip = (nextRand() & 1) != 0;
+      const A30MaskPreview& m = masks[(size_t)order[(size_t)n % order.size()]];
+      if (m.w <= 0 || m.h <= 0 || m.rgba.size() < (size_t)m.w * m.h * 4) continue;
+      int h = size * m.h / m.w;
+      if (h < 1) h = 1;
+      for (int py = 0; py < h; py++) {
+        int dy = y0 + py;
+        if (dy < 0 || dy >= BOOT_H) continue;
+        int sy = (int)((long long)py * m.h / h);
+        if (sy >= m.h) sy = m.h - 1;
+        for (int px = 0; px < size; px++) {
+          int dx = x0 + px;
+          if (dx < 0 || dx >= BOOT_W) continue;
+          int sx = (int)((long long)px * m.w / size);
+          if (sx >= m.w) sx = m.w - 1;
+          if (flip) sx = m.w - 1 - sx;
+          const uint8_t* sp = &m.rgba[((size_t)sy * m.w + sx) * 4];
+          int a = (int)sp[3] * alpha / 255;
+          if (a) BootCanvas::blendPixel(&cv.px[((size_t)dy * BOOT_W + dx) * 4], sp[0], sp[1], sp[2], a);
+        }
+      }
+    }
+  }
+  // Semi-transparent status card over the collage (PaperBoat keeps the
+  // collage visible in the margins and faintly behind the status text).
+  cv.blendRect(186, 8, 634, 432, kBootCard, 168);
+  bootCollageBg = cv.px;
+}
+
 void bootPresent(const BootCanvas& cv) {
   if (!bootTex) {
     glGenTextures(1, &bootTex);
@@ -460,21 +548,21 @@ void bootPresent(const BootCanvas& cv) {
 }
 
 void bootChrome(BootCanvas& cv) {
-  cv.clear(kBootBg);
   cv.rect(0, 0, BOOT_W, 4, kBootPink);
   // left title card
   cv.rect(8, 8, 182, 172, kBootCard);
   cv.frame(8, 8, 182, 172, kBootPink, 2);
+  // HOTLINE / MIAMI fill the whole square card (no A30 PORT caption).
   const char* l1 = "HOTLINE";
   const char* l2 = "MIAMI";
-  const char* l3 = "A30 PORT";
-  cv.textCentered(95, 34, 3, kBootTeal, l1);
-  cv.textCentered(95, 74, 3, kBootPink, l2);
-  cv.textCentered(95, 124, 2, kBootCream, l3);
+  cv.textScaled(95 - (7 * 8 * 3) / 2, 21, 3, 8, kBootTeal, l1);
+  cv.textScaled(95 - (5 * 8 * 4) / 2, 95, 4, 8, kBootPink, l2);
 }
 
 void bootScreen(const char* stage, int pct, const char* sub) {
   BootCanvas cv;
+  if (!bootCollageBg.empty()) cv.load(bootCollageBg);
+  else cv.clear(kBootBg);
   bootChrome(cv);
   const int tx = 194;
   cv.text(tx, 24, 3, kBootPink, "FIRST-RUN SETUP");
@@ -506,7 +594,9 @@ void bootScreen(const char* stage, int pct, const char* sub) {
 
 void bootFailScreen(const std::string& error) {
   BootCanvas cv;
-  cv.clear(kBootBg);
+  if (!bootCollageBg.empty()) cv.load(bootCollageBg);
+  else cv.clear(kBootBg);
+  cv.blendRect(0, 0, BOOT_W, BOOT_H, kBootBg, 140);
   cv.rect(0, 0, BOOT_W, 4, kBootRed);
   cv.text(28, 26, 3, kBootPink, "FIRST-RUN SETUP FAILED");
   cv.rect(28, 62, 612, 64, kBootPink);
@@ -936,6 +1026,7 @@ int main(int argc, char** argv) {
     if (!gfxA30Init()) { a30Log("A30: GL/window init failed for first-run setup\n"); logClose(); return 1; }
     std::string src = a30FindFirstRunAssets(".");
     if (src.empty()) {
+      bootSetMaskPreviews({});
       std::string msg = "No game assets were found. Put the HotlineMiami.gmx source folder or the PSP release zip (HotlineMiami-PSP-v*.zip) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
       a30Log("first-run setup: %s\n", msg.c_str());
       bootFailScreen(msg);
@@ -944,6 +1035,10 @@ int main(int argc, char** argv) {
       return 1;
     }
     a30Log("first-run setup: source=%s\n", src.c_str());
+    std::vector<A30MaskPreview> masks;
+    if (!a30LoadMaskPreviews(src, NAMES_sprite, N_sprite, masks)) masks.clear();
+    a30Log("first-run collage: %d mask sprites\n", (int)masks.size());
+    bootSetMaskPreviews(masks);
     BootExtractUi ui;
     ui.update("Looking for game assets", 2, src.c_str());
     A30ExtractResult er = a30RunFirstRunExtract(".", src, &ui);

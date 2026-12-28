@@ -2489,6 +2489,93 @@ A30ExtractResult runGmxExtract(const std::string& gameDir, const std::string& gm
 
 }  // namespace
 
+
+bool a30LoadMaskPreviews(const std::string& source, const char* const* spriteNames, int spriteNameCount,
+                         std::vector<A30MaskPreview>& out) {
+  out.clear();
+  auto pushCropped = [&](const std::vector<uint8_t>& img, int w, int h) {
+    if (w <= 0 || h <= 0 || img.size() < (size_t)w * h * 4) return;
+    int x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+      if (img[((size_t)y * w + x) * 4 + 3]) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < x0 || y1 < y0) return;
+    int cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    A30MaskPreview mp;
+    mp.w = cw; mp.h = ch;
+    mp.rgba.assign((size_t)cw * ch * 4, 0);
+    for (int y = 0; y < ch; y++)
+      memcpy(&mp.rgba[(size_t)y * cw * 4], &img[((size_t)(y0 + y) * w + x0) * 4], (size_t)cw * 4);
+    out.push_back(std::move(mp));
+  };
+  std::string gdir, err;
+  if (looksLikeGmxSource(source, gdir)) {
+    // The menu icon's rooster mask is sprMasksBig frame 0; all 27 frames are
+    // the big mask portraits.
+    std::string xmlPath = joinPath(joinPath(gdir, "sprites"), "sprMasksBig.sprite.gmx");
+    XmlNode sr;
+    if (!parseXmlFile(xmlPath, sr, err)) return false;
+    std::vector<const XmlNode*> fns;
+    sr.findAll("frame", fns);
+    struct FP { int idx; std::string path; };
+    std::vector<FP> paths;
+    for (const XmlNode* f : fns) {
+      std::string p = trimCopy(f->text);
+      for (char& c : p) if (c == '\\') c = '/';
+      paths.push_back({f->attrInt("index", (int)paths.size()), joinPath(joinPath(gdir, "sprites"), p)});
+    }
+    std::stable_sort(paths.begin(), paths.end(), [](const FP& a, const FP& b) { return a.idx < b.idx; });
+    for (const auto& f : paths) {
+      if (!pathIsFile(f.path)) continue;
+      std::vector<uint8_t> img;
+      int w = 0, h = 0;
+      if (loadPngRgba(f.path, img, w, h, err)) pushCropped(img, w, h);
+    }
+    return !out.empty();
+  }
+  if (!spriteNames || spriteNameCount <= 0) return false;
+  AssetSource src;
+  if (!src.open(source, err)) return false;
+  std::vector<uint8_t> metaZ, texZ, pspMeta, pspTex;
+  if (!src.read("meta.z", metaZ, err) || !src.read("tex.z", texZ, err)) return false;
+  if (!loadZFileBytes(metaZ, pspMeta, err) || !loadZFileBytes(texZ, pspTex, err)) return false;
+  PspMeta M;
+  if (!parsePspMeta(pspMeta, M, err)) return false;
+  std::vector<PSheet> sheets;
+  std::vector<int> palOff;
+  std::vector<PPic> pics;
+  std::vector<PPart> parts;
+  if (!parsePspTex(pspTex, sheets, palOff, pics, parts, err)) return false;
+  TexDecoder dec(pspTex, sheets, palOff, pics, parts);
+  int idx = -1;
+  for (int i = 0; i < spriteNameCount; i++)
+    if (spriteNames[i] && !strcmp(spriteNames[i], "sprMasksBig")) { idx = i; break; }
+  if (idx < 0 || idx >= (int)M.sprites.size()) return false;
+  const PSprite& sp = M.sprites[idx];
+  int fullW = sp.w > 0 ? sp.w : 120, fullH = sp.h > 0 ? sp.h : 120;
+  for (const PFrame& fr : sp.f) {
+    if (fr.w <= 0 || fr.h <= 0) continue;
+    std::vector<uint8_t> crop, full((size_t)fullW * fullH * 4, 0);
+    if (!dec.decodePicture(fr.pix, fr.w, fr.h, crop, err)) continue;
+    for (int y = 0; y < fr.h; y++) {
+      int dy = fr.y + y;
+      if (dy < 0 || dy >= fullH) continue;
+      for (int x = 0; x < fr.w; x++) {
+        int dx = fr.x + x;
+        if (dx < 0 || dx >= fullW) continue;
+        memcpy(&full[((size_t)dy * fullW + dx) * 4], &crop[((size_t)y * fr.w + x) * 4], 4);
+      }
+    }
+    pushCropped(full, fullW, fullH);
+  }
+  return !out.empty();
+}
+
 A30ExtractResult a30RunFirstRunExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui) {
   std::string gdir;
   if (looksLikeGmxSource(source, gdir)) return runGmxExtract(gameDir, gdir, ui);
