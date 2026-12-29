@@ -204,10 +204,7 @@ This project grants no additional license for the GMX source or game assets.
 The prebuilt binary shipped in release zips contains compiled translated game
 logic derived from the GMX project, and the first-run setup / preparation
 tools produce private `data/` from the bundled GMX (no prebuilt `data/` or
-generated game C++ is shipped). The upstream PSP
-project has **no LICENSE file**. No public license is granted for this port's
-code; a public release requires permission from the `hotline-psp` author and
-compliance with the game rights holders' terms.
+generated game C++ is shipped).
 
 See [`NOTICE.md`](NOTICE.md) and [`LICENSES/`](LICENSES/) for provenance and
 third-party license texts. This is engineering provenance, not legal advice.
