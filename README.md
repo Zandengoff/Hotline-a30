@@ -167,10 +167,6 @@ shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 - The Mali-400 is OpenGL ES 2.0 only; some rotated pixel-art sampling shimmer
   may remain, and the credits glow uses a reduced-resolution layer by default
   to hold 60 fps.
-- The release includes the GMX source and generates `data/` privately on first
-  launch (or with PC `prep.sh`). The bundled GMX source and assets are under the
-  Pi0h1 repository terms
-  (non-commercial; see **https://github.com/Pi0h1/HotlineMiami.gmx**).
 - The GMX source (bundled, or PC `prep.sh` from `data/gmx`) uses the original
   PNG/OGG assets and gives full-quality data.
 - Not tested on A30 operating systems other than spruceOS.
