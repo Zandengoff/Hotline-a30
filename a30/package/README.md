@@ -192,7 +192,6 @@ with it (phones, item pickups, doors, exits, etc.).
 |---|---|
 | Left analog stick | Move (Modern/D-Pad layouts: full 360°; Classic: 8-way walking). Aim follows movement unless you aim with the face buttons. |
 | A / B / X / Y | Aim in 8 directions by physical diamond position. **A** also interacts with **arrow-marked objects** (floating arrow points on phones, pickups, doors, exits, etc.; like R1, walking pauses for that A press), confirms/talks/restarts; B backs out/cancels. Prompts show A/B/X/Y badges. |
-| A on arrow objects | Interact with the arrow-marked object (phones, pickups, doors, exits, etc.); movement pauses until A is released. |
 | R1 (or R2) | Attack / shoot; also finishes downed enemies. |
 | L1 (or L2) | Tap to pick up / throw a weapon; hold to look ahead (and strafe). |
 | D-pad up | Lock-on (hold in Classic, tap in Modern/D-Pad). |
