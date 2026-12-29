@@ -1,13 +1,10 @@
 # Hotline Miami — Miyoo A30
 
-A Miyoo A30 port of [Hotline Miami](https://store.steampowered.com/app/219150/Hotline_Miami/),
-built on the runtime, GameMaker translator and asset pipeline from
-[jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline-psp), the
-original PSP port.
-
-This repository is the standalone A30 port. The upstream PSP project, its
-assets and its releases live here:
-**https://github.com/jorgechavezxyz/hotline-psp**
+A standalone Miyoo A30 port of
+[Hotline Miami](https://store.steampowered.com/app/219150/Hotline_Miami/),
+built on the runtime, GameMaker translator and asset pipeline from the original
+PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline-psp)
+(upstream project, assets and releases).
 
 > [!IMPORTANT]
 > **AI Disclosure — this is a heavily AI-assisted port.**
