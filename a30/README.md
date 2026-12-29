@@ -133,8 +133,8 @@ See [`pins.env`](pins.env) for the authoritative values:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `spike/a30/bin/hotel-a30` (unstripped) | 4,668,560 | `c99d3675967ed0169c96cfd4f95bcbe321ff059fa9d218e21d0a85f2ed48ab0e` |
-| `Hotline Miami/hotel-a30` (stripped) | 3,923,628 | `dbd1e54a67c0782aecc1fe7d8a6ed8ccfc19d353f1c5f41b57ad67df4c751353` |
+| `spike/a30/bin/hotel-a30` (unstripped) | 4,669,104 | `ee56abac4f9fa92e29b9f4ec3ca82e238e09e8ea299ab216cb28acbca7c71ae3` |
+| `Hotline Miami/hotel-a30` (stripped) | 3,923,636 | `4d60e8de79256e1dc56ebe5b691aadc2c8071209aacaa0f6aad83e1aecbe22a8` |
 | `Hotline Miami/.tools/mksongs-host` | 94,144 | `12ce4a9c95192f12d5e76324bea7f212c5427b85a20544579ff2fc548ae4dee1` |
 
 Rebuilds with a different compiler/toolchain may need these hashes updated

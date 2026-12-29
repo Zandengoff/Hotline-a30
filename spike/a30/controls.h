@@ -42,7 +42,35 @@ static int pauseSoon;      // just back from sleep: the game pauses after so man
 // through the global mouse events; dispatch the same events to the known
 // activation objects (and the scripted-player interaction events) on the A
 // press edge, without firing/attacking with the left mouse button.
-static unsigned a30ActHold;      // A held after it activated a point: keep the player still for that press
+static bool a30ActHold;          // A held after it activated a point: keep the player still for that press
+// The house player's answering-machine/box/mask checks look 12 px ahead in
+// dir.  Physical A is also aim-right, so pressing A while facing elsewhere
+// missed them and the character kept walking.  If the normal dispatch made
+// no change, turn towards a matching target and try again.
+static bool a30AimHousePoints(Instance* me) {
+  if (T(G.v_xbox)) return false;
+  static int MOUSEHOUSE = -1; if (MOUSEHOUSE < 0) MOUSEHOUSE = obj("objPlayerMouseHouse");
+  if (me->object_index != MOUSEHOUSE) return false;
+  static int ids[3], reach[3]; static int n = -1;
+  if (n < 0) {
+    static const char* names[3] = {"objSecretMask", "objAnsweringMachine", "objBox"};      // offsets in objPlayerMouseHouse 6/54
+    static const int dist[3] = {10, 12, 12};
+    n = 0;
+    for (int k = 0; k < 3; k++) { int o = obj(names[k]); if (o >= 0) ids[n] = o, reach[n] = dist[k], n++; }
+  }
+  float oldDir = me->v_dir;
+  for (int k = 0; k < 72; k++) {
+    float d = k * 5.0f;
+    for (int t = 0; t < n; t++) {
+      if (!place_meeting(me, me, me->x + lengthdir_x((float)reach[t], d), me->y + lengthdir_y((float)reach[t], d), (float)ids[t])) continue;
+      me->v_dir = d;
+      rt_event(me, me, 6, 53);
+      return true;
+    }
+  }
+  me->v_dir = oldDir;
+  return false;
+}
 static inline uint32_t a30Mix(uint32_t h, uint32_t v) { h ^= v + 0x9e3779b9u + (h << 6) + (h >> 2); return h; }
 static inline uint32_t a30Bits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static uint32_t a30StateSig() {
@@ -92,7 +120,9 @@ static bool a30ActivatePoints(Instance* me) {
     }
   }
   if (me && !me->dead) rt_event(me, me, 6, 53);      // house/hospital/jacket scripted interactions
-  return a30StateSig() != beforeSig;
+  if (a30StateSig() != beforeSig) return true;
+  if (me && !me->dead) return a30AimHousePoints(me);   // A aimed right: face a nearby house point and retry
+  return false;
 }
 
 static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
@@ -100,6 +130,7 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
   // no enemies for the game, but to be shot or beaten all the same: only while that is possible, and they do not stand in the way of a finisher
   static const int SWAT = obj("objSwat"), PRISONER = obj("objPrisoner"), FAT[3] = {obj("objFatmanEating"), obj("objFatmanTelephone"), obj("objFatmanShit")};
   const Scheme& S = scheme; float& aim = aimNow; static int mode = -1; static unsigned mute, last; static bool going; in = Input(); auto b = [&](int k) { return (buttons & k) != 0; };
+  bool aPhys = (buttons & P_CIRCLE) != 0; static bool aPrev; bool aPress = aPhys && !aPrev; aPrev = aPhys; if (!aPhys) a30ActHold = false;
   static const int MOVER = obj("objPlayer"); static bool pushed; if (S.swap && any(MOVER)) {      // changed over before anything else looks. The stick counts from a clear push, in its main direction only
     int x = lx - 128, y = ly - 128, r2 = x * x + y * y, lim = pushed ? 50 : 80; pushed = r2 > lim * lim; unsigned d = buttons & (P_UP | P_DOWN | P_LEFT | P_RIGHT); buttons &= ~(P_UP | P_DOWN | P_LEFT | P_RIGHT); if (pushed) buttons |= std::abs(x) > std::abs(y) ? x < 0 ? P_LEFT : P_RIGHT : y < 0 ? P_UP : P_DOWN;
     lx = 128 + 120 * (((d & P_RIGHT) != 0) - ((d & P_LEFT) != 0)); ly = 128 + 120 * (((d & P_DOWN) != 0) - ((d & P_UP) != 0));
@@ -107,7 +138,7 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
   float sx = lx - 128.0f, sy = ly - 128.0f; static int stillX, stillY, still; if (std::abs(lx - stillX) > 3 || std::abs(ly - stillY) > 3) stillX = lx, stillY = ly, still = 0; else if (still < 99) still++; int need = going && still < 20 ? std::min(S.rest, S.dead) : S.dead;      // a worn stick that comes to rest between the two must not walk on for ever
   bool moving = going = sx * sx + sy * sy > need * need; int oct = moving ? ((int)std::floor(std::atan2(-sy, sx) * 4 / 3.14159265f + .5f) + 8) % 8 : -1;      // 8 directions, 0 = right, counter-clockwise
   bool R_ = oct == 0 || oct == 1 || oct == 7, U = oct >= 1 && oct <= 3, L = oct >= 3 && oct <= 5, D = oct >= 5 && oct <= 7;
-  Instance* me = any(PLAYER); bool ask = any(ASK) || any(ASK2), talk = ask || any(TALK), paused = any(PAUSE) || any(PAUSE2), play = me && !talk && !paused && !any(MASK);
+  Instance* me = any(PLAYER); bool ask = any(ASK) || any(ASK2), phoneTalk = any(TALK), talk = ask || phoneTalk, paused = any(PAUSE) || any(PAUSE2), play = me && !talk && !paused && !any(MASK);
   // ---- A30 context mapping -------------------------------------------------
   // a30_input.cpp reports the face buttons by PHYSICAL position on the A30
   // (X=up->Triangle, Y=left->Square, A=right->Circle, B=down->Cross), which is
@@ -136,9 +167,12 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
   } px_ = 720; py_ = 405;
   if (!play) {
     if (me && !ask) in.mx = std::nearbyint(720 + 300 * std::cos(aim / 57.29578f)), in.my = std::nearbyint(405 - 300 * std::sin(aim / 57.29578f));      // he goes on looking where he looked: with the pointer on him he would turn to the right in every talk
-    in.key['W'] = U || b(P_UP); in.key['S'] = D || b(P_DOWN); in.key['A'] = L || b(P_LEFT); in.key['D'] = R_ || b(P_RIGHT); bool ok = b(P_CROSS) || b(P_START);
+    if (!phoneTalk) {      // phone conversations never read WASD; don't feed them from the stick either
+      in.key['W'] = U || b(P_UP); in.key['S'] = D || b(P_DOWN); in.key['A'] = L || b(P_LEFT); in.key['D'] = R_ || b(P_RIGHT);
+    }
+    bool ok = b(P_CROSS) || b(P_START);
     in.key[13] = ok; if (!paused && !any(LEVELS)) in.button[1] = ok; if (talk) { in.key[32] = ok; in.button[2] = b(P_L); } if (ask) { if (in.key['W']) pick = 0; if (in.key['S']) pick = 1; in.my = pick ? 710 : 650; }      // the two questions in the last talk go by the pointer's height
-    in.key[27] = b(P_CIRCLE); if (dead || b(P_SELECT)) in.key['R'] = ok || b(P_SELECT) || b(P_R); a30ActHold = 0; return;
+    in.key[27] = b(P_CIRCLE); if (dead || b(P_SELECT)) in.key['R'] = ok || b(P_SELECT) || b(P_R); if (aPress && talk) a30ActHold = true; return;
   }
   bool fighter = me->object_index == MOUSE, biker = me->object_index == BIKER; const char* look = me->sprite_index >= 0 ? NAMES_sprite[(int)me->sprite_index] : ""; bool gun = false; for (auto* g : {"M16", "Shotgun", "DoubleBarrel", "Silence", "Uzi", "MP5", "Magnum", "Scorpion"}) gun |= strstr(look, g) != nullptr; bool loaded = gun && T(me->v_ammo);
   auto sees = [&](Instance* i) { return !T(collision_line(me, me, me->x, me->y, i->x, i->y, (float)SOLID, 0, 0)); };
@@ -191,10 +225,11 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
     if (b(P_L)) lHeld++; else { if (lHeld && lHeld <= S.hold) lWait = std::max(S.keep, 2); lHeld = 0; } if (lHeld > S.hold) in.key[16] = true;
     if (lSent) lSent = in.button[1] = false; else if (lWait > 0) { lWait--; if (ready) in.button[2] = lSent = true, lWait = 0, in.button[1] = false; }
   }
-  if (press & P_CIRCLE) {                             // A button also activates arrow points
-    if (a30ActivatePoints(me)) a30ActHold = P_CIRCLE;
+  if (aPress) {                                       // A button also activates arrow points
+    if (a30ActivatePoints(me)) a30ActHold = true;
   }
-  if (!(buttons & P_CIRCLE)) a30ActHold = 0;
-  if (a30ActHold & P_CIRCLE)                          // no walking for that activation press
+  if (a30ActHold) {                                   // no walking for that activation press
     in.key['W'] = in.key['S'] = in.key['A'] = in.key['D'] = false;
+    me->c20().v_myxspeed = me->c20().v_myyspeed = 0.0f;
+  }
 }
