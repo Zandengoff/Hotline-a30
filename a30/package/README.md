@@ -276,8 +276,7 @@ Other behavior:
   `/usr/miyoo/lib`.
 - **No sound** — check `AUDIODEV`/spruce audio setup; the game logs audio
   init, music format/open and decode lines in `log.txt`. Ensure
-  `data/sound.z` and `data/music/songs.txt` plus the `.mp3` (first-run) or
-  `.ogg` (PC prep) files exist.
+  `data/sound.z` and `data/music/songs.txt` plus the `.ogg` files exist.
 - **`prep.sh` refuses input** — make sure you pass the `HotlineMiami.gmx`
   folder itself (not its parent/zip) and a folder containing `.ogg` music
   files; on failure no partial output is installed.
@@ -292,8 +291,8 @@ URL for its license/terms: it is **not open source**, allows
 recreational/educational use and free compiled distribution only, and forbids
 commercial use or compensation (Hotline Miami is copyright Dennaton Games).
 The prebuilt `hotel-a30` binary includes translated game logic derived from
-that source plus the CC0 minimp3 decoder; `prep.sh` and first-run setup produce
-private `data/` from the GMX source. The upstream PSP project
+that source; `prep.sh` and first-run setup produce private `data/` from the
+GMX source. The upstream PSP project
 (`https://github.com/jorgechavezxyz/hotline-psp`) has **no LICENSE file**.
 Keep prepared `data/` private; comply with the GMX terms and the rights
 holders' terms. A public release requires permission from the upstream PSP

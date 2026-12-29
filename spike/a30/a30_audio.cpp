@@ -31,9 +31,6 @@
 #include "engine.h"
 #include "a30_audio.h"
 #include "stb_vorbis.h"
-#define MINIMP3_IMPLEMENTATION
-#include "minimp3.h"
-#include <unistd.h>
 #include <thread>
 #include <chrono>
 #include <cstdio>
@@ -53,129 +50,28 @@ static bool audioOpen;
 static void audioCallback(void*, Uint8* o, int n) { sndMix((int16_t*)o, n / 4); }
 
 // ---- music decoder thread (port of snd_psp.cpp:42-57)
-// PC-prep packages carry OGG files (decoded with stb_vorbis, sample counts in
-// songs.txt from mksongs). Optional MP3 files are decoded with minimp3
-// (skipping the 1105-sample delay like snd_psp.cpp).
-static const unsigned MP3_DELAY = 1105;
-
-struct Mp3State {
-  FILE* f = nullptr;
-  mp3dec_t dec{};
-  uint8_t in[32768];
-  int have = 0;
-  bool eof = false;
-  short pcm[1152 * 2];
-  int pending = 0, ppos = 0;
-  int skip = 0;
-  int channels = 0, hz = 0;
-
-  bool open(const char* path) {
-    close();
-    f = fopen(path, "rb");
-    if (!f) return false;
-    mp3dec_init(&dec);
-    have = 0; eof = false; pending = ppos = 0; skip = (int)MP3_DELAY; channels = 0; hz = 0;
-    return true;
-  }
-  void close() {
-    if (f) { fclose(f); f = nullptr; }
-    pending = ppos = 0; have = 0;
-  }
-  void fill() {
-    if (!f || eof || have >= (int)sizeof in) return;
-    size_t got = fread(in + have, 1, sizeof(in) - have, f);
-    have += (int)got;
-    if (got == 0) eof = true;
-  }
-  bool refill() {
-    for (;;) {
-      if (pending > ppos) return true;
-      pending = ppos = 0;
-      if (have == 0 && !eof) fill();
-      if (have == 0 && eof) return false;
-      mp3dec_frame_info_t info{};
-      int samples = mp3dec_decode_frame(&dec, in, have, pcm, &info);
-      if (samples > 0) {
-        int used = info.frame_bytes;
-        if (used <= 0 || used > have) used = have;
-        if (used > 0) { memmove(in, in + used, (size_t)(have - used)); have -= used; }
-        if (channels == 0) {
-          channels = info.channels > 0 ? info.channels : 1;
-          hz = info.hz;
-          if (hz != 44100 || channels != 2)
-            a30Log("music: mp3 is %d Hz %d ch (expected 44100/2; mono duplicated)\n", hz, channels);
-        }
-        if (channels == 1) {
-          for (int i = samples - 1; i >= 0; i--) { pcm[i * 2] = pcm[i]; pcm[i * 2 + 1] = pcm[i]; }
-        }
-        pending = samples; ppos = 0;
-        continue;
-      }
-      if (info.frame_bytes > 0 && info.frame_bytes < have) {
-        memmove(in, in + info.frame_bytes, (size_t)(have - info.frame_bytes));
-        have -= info.frame_bytes;
-        continue;
-      }
-      if (eof) { have = 0; return false; }
-      if (have >= (int)sizeof in) {   // full buffer without a frame: resync
-        memmove(in, in + 1, (size_t)(have - 1));
-        have--;
-      }
-      fill();
-    }
-  }
-  // returns stereo frames (interleaved shorts) up to maxFrames
-  int read(short* out, int maxFrames) {
-    int total = 0;
-    while (total < maxFrames) {
-      if (!refill()) break;
-      int avail = pending - ppos;
-      if (skip > 0) {
-        int t = skip < avail ? skip : avail;
-        skip -= t; ppos += t; avail -= t;
-      }
-      if (avail <= 0) { pending = ppos = 0; continue; }
-      int take = avail < maxFrames - total ? avail : maxFrames - total;
-      memcpy(out + (size_t)total * 2, pcm + (size_t)ppos * 2, (size_t)take * 4);
-      ppos += take; total += take;
-      if (ppos >= pending) pending = ppos = 0;
-    }
-    return total;
-  }
-};
-
-static bool openSong(int song, stb_vorbis*& v, Mp3State& mp3, bool& isMp3) {
+// The bundled GMX project supplies original OGG songs, decoded with
+// stb_vorbis (sample counts in songs.txt from mksongs).
+static bool openSong(int song, stb_vorbis*& v) {
   char p[300];
   snprintf(p, sizeof p, "%s/%s.ogg", musicDir.c_str(), songs[song].name);
-  if (access(p, F_OK) == 0) {
-    int err = 0;
-    v = stb_vorbis_open_filename(p, &err, nullptr);
-    isMp3 = false;
-    if (!v) { a30Log("music: cannot open %s: stb_vorbis err %d\n", p, err); return false; }
-    stb_vorbis_info i = stb_vorbis_get_info(v);
-    if (i.sample_rate != 44100 || i.channels != 2)
-      a30Log("music: %s is %u Hz %d ch (expected 44100/2; coerced to stereo)\n", p, i.sample_rate, i.channels);
-    return true;
-  }
-  snprintf(p, sizeof p, "%s/%s.mp3", musicDir.c_str(), songs[song].name);
-  v = nullptr;
-  isMp3 = true;
-  if (!mp3.open(p)) { a30Log("music: cannot open %s/%s.ogg or .mp3\n", musicDir.c_str(), songs[song].name); return false; }
+  int err = 0;
+  v = stb_vorbis_open_filename(p, &err, nullptr);
+  if (!v) { a30Log("music: cannot open %s: stb_vorbis err %d\n", p, err); return false; }
+  stb_vorbis_info i = stb_vorbis_get_info(v);
+  if (i.sample_rate != 44100 || i.channels != 2)
+    a30Log("music: %s is %u Hz %d ch (expected 44100/2; coerced to stereo)\n", p, i.sample_rate, i.channels);
   return true;
 }
 
 static void musicLoop() {
   static short buf[4096 * 2];   // fixed: one max Vorbis block (4096 samples/channel per the spec, stb_vorbis.h MAX_BLOCKSIZE)
   stb_vorbis* v = nullptr;
-  Mp3State mp3;
-  bool isMp3 = false;
   int served = 0, song = -1, bad = 0;
   unsigned at = 0;              // samples pushed of the current song
   musicLoops = 0;
   auto closeCur = [&]() {
     if (v) { stb_vorbis_close(v); v = nullptr; }
-    mp3.close();
-    isMp3 = false;
   };
   for (;;) {
     if (!musicRun) break;   // checked at the top: every continue path must stay joinable
@@ -183,8 +79,8 @@ static void musicLoop() {
       served = musWant; song = musSong;
       closeCur();
       musPut = musGot = 0; bad = 0; at = 0;      // a song change empties the ring
-      if (song >= 0 && !openSong(song, v, mp3, isMp3)) bad = 1;
-      if (!bad) { musicOpens++; a30Log("music: playing song %d '%s' (%u samples, %s)\n", song, songs[song].name, songs[song].samples, isMp3 ? "mp3" : "ogg"); }
+      if (song >= 0 && !openSong(song, v)) bad = 1;
+      if (!bad) { musicOpens++; a30Log("music: playing song %d '%s' (%u samples, ogg)\n", song, songs[song].name, songs[song].samples); }
       asm volatile("" ::: "memory");
       musServed = served;
       continue;
@@ -194,13 +90,12 @@ static void musicLoop() {
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
       if (++bad > 100) { a30Log("music: giving up on song %d (%s)\n", song, songs[song].name); closeCur(); song = -1; continue; }
       closeCur();
-      if (!openSong(song, v, mp3, isMp3)) continue;
+      if (!openSong(song, v)) continue;
       bad = 0; at = 0;
     }
     // headroom for one whole block before decoding into it (snd_psp.cpp:50 keeps 2 MP3 frames; we keep one Vorbis block)
     if (MUS_RING - (int)(musPut - musGot) < 4096 + 16) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); continue; }
-    int n = isMp3 ? mp3.read(buf, 4096)
-                  : stb_vorbis_get_frame_short_interleaved(v, 2, buf, (int)(sizeof buf / sizeof buf[0]));
+    int n = stb_vorbis_get_frame_short_interleaved(v, 2, buf, (int)(sizeof buf / sizeof buf[0]));
     unsigned end = songs[song].samples;   // loop end (snd_psp.cpp:51); see the lead-in TODO in the file header
     if (n > 0) {
       musicDecoded += (unsigned)n;
@@ -214,7 +109,7 @@ static void musicLoop() {
     if (n <= 0 || at >= end) {           // EOF or loop point: start again from the top (snd_psp.cpp:54)
       musicLoops++; at = 0;
       closeCur();
-      if (!openSong(song, v, mp3, isMp3)) bad = 1;   // a failed reopen leaves bad set; the retry path above takes over
+      if (!openSong(song, v)) bad = 1;   // a failed reopen leaves bad set; the retry path above takes over
     }
   }
   closeCur();

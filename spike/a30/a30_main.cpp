@@ -1024,7 +1024,7 @@ int main(int argc, char** argv) {
 #if defined(HM_A30_SDL) && defined(HM_A30_GLES)
   if (!hmr && !a30DataReady(".")) {
     if (!gfxA30Init()) { a30Log("A30: GL/window init failed for first-run setup\n"); logClose(); return 1; }
-    std::string src = a30FindFirstRunAssets(".");
+    std::string src = a30FindGmxAssets(".");
     if (src.empty()) {
       bootSetMaskPreviews({});
       std::string msg = "No game assets were found. Put the HotlineMiami.gmx source folder (HotlineMiami.project.gmx + datafiles/*.ogg) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
@@ -1036,12 +1036,12 @@ int main(int argc, char** argv) {
     }
     a30Log("first-run setup: source=%s\n", src.c_str());
     std::vector<A30MaskPreview> masks;
-    if (!a30LoadMaskPreviews(src, NAMES_sprite, N_sprite, masks)) masks.clear();
+    if (!a30LoadMaskPreviews(src, masks)) masks.clear();
     a30Log("first-run collage: %d mask sprites\n", (int)masks.size());
     bootSetMaskPreviews(masks);
     BootExtractUi ui;
     ui.update("Looking for game assets", 2, src.c_str());
-    A30ExtractResult er = a30RunFirstRunExtract(".", src, &ui);
+    A30ExtractResult er = a30RunGmxExtract(".", src, &ui);
     if (!er.ok) {
       a30Log("first-run setup failed: %s\n", er.error.c_str());
       bootFailScreen(er.error);

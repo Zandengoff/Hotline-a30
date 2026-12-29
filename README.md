@@ -207,8 +207,6 @@ a different compiler/toolchain need the expected hashes updated (or the
 - [nothings/stb](https://github.com/nothings/stb) — `stb_vorbis` Ogg Vorbis
   decoder and `stb_image` PNG decoder for first-run GMX extraction (MIT /
   Public Domain)
-- [lieff/minimp3](https://github.com/lieff/minimp3) — MP3 decoder (CC0 /
-  Public Domain)
 - Hotline Miami was created by Jonatan Söderström and Dennis Wedin (Dennaton
   Games) and published by Devolver Digital. The game, its art and its music
   belong to their respective owners. Buy the game:
@@ -226,9 +224,9 @@ copyright Dennaton Games and the source is used under those community terms.
 This project grants no additional license for the GMX source or game assets.
 
 The prebuilt binary shipped in release zips contains compiled translated game
-logic derived from the GMX project plus the CC0/minimp3 decoder, and the
-first-run setup / preparation tools produce private `data/` from the bundled
-GMX (no prebuilt `data/` or generated game C++ is shipped). The upstream PSP
+logic derived from the GMX project, and the first-run setup / preparation
+tools produce private `data/` from the bundled GMX (no prebuilt `data/` or
+generated game C++ is shipped). The upstream PSP
 project has **no LICENSE file**. No public license is granted for this port's
 code; a public release requires permission from the `hotline-psp` author and
 compliance with the game rights holders' terms.

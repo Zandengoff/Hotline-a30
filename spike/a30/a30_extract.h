@@ -53,16 +53,24 @@ A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string&
 // file or a PSP asset source and chooses the matching converter.
 A30ExtractResult a30RunFirstRunExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);
 
+// Looks in gameDir for a GameMaker: Studio source project (*.project.gmx in
+// gameDir itself or a subfolder such as HotlineMiami.gmx/, or the PSP repo's
+// hotline-psp/data/gmx). Returns the folder containing the .project.gmx file,
+// or "" if none.
+std::string a30FindGmxAssets(const std::string& gameDir);
+
+// Converts a GMX project source into gameDir/data. All output is written to a
+// temporary directory first and renamed into place only after validation, so
+// an interrupted run never leaves a half-written data/ folder. save.dat and
+// other files in gameDir are never touched.
+A30ExtractResult a30RunGmxExtract(const std::string& gameDir, const std::string& source, A30ExtractUi* ui);
+
 // Small RGBA mask sprites for the first-run boot background collage.
 struct A30MaskPreview {
   int w = 0, h = 0;
   std::vector<uint8_t> rgba;
 };
 
-// Best-effort load of the game's playable mask sprites (rooster, bat, camel,
-// ...) for the boot-screen collage. Works from a GMX project (PNG frames) or
-// a PSP data archive/folder (mask sprites decoded from meta.z/tex.z; pass the
-// compiled sprite-name table to map names to sprite indices). Returns true
-// if at least one mask was loaded; failure leaves out empty.
-bool a30LoadMaskPreviews(const std::string& source, const char* const* spriteNames, int spriteNameCount,
-                         std::vector<A30MaskPreview>& out);
+// Best-effort load of the game's playable mask portraits (sprMasksBig frames)
+// for the boot-screen collage. Works from a GMX project folder.
+bool a30LoadMaskPreviews(const std::string& source, std::vector<A30MaskPreview>& out);

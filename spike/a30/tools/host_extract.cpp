@@ -1,6 +1,6 @@
 // host_extract.cpp — host test/CLI for the A30 first-run PSP asset extractor.
 // usage: host_extract <game-dir> [psp-zip-or-data-folder]
-// If no source is given, a30FindPspAssets(gameDir) locates one.
+// If no source is given, a30FindGmxAssets(gameDir) locates one.
 #include "../a30_extract.h"
 #include <cstdio>
 #include <string>
@@ -23,14 +23,14 @@ int main(int argc, char** argv) {
     return 2;
   }
   std::string dir = argv[1];
-  std::string src = argc > 2 ? argv[2] : a30FindFirstRunAssets(dir);
+  std::string src = argc > 2 ? argv[2] : a30FindGmxAssets(dir);
   if (src.empty()) {
     std::fprintf(stderr, "no PSP asset source found in %s\n", dir.c_str());
     return 1;
   }
   std::fprintf(stderr, "source: %s\n", src.c_str());
   PrintUi ui;
-  A30ExtractResult r = a30RunFirstRunExtract(dir, src, &ui);
+  A30ExtractResult r = a30RunGmxExtract(dir, src, &ui);
   if (!r.ok) {
     std::fprintf(stderr, "FAIL: %s\n", r.error.c_str());
     return 1;
