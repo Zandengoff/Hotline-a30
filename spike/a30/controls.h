@@ -68,8 +68,70 @@ static bool a30AimHousePoints(Instance* me) {
       return true;
     }
   }
+  // Still too far for the 12 px reach (the natural approach to the counter is):
+  // nudge a temporary copy of the player towards the nearest house point until
+  // the event's own test passes, dispatch it, and put the player back.
+  Instance* target = nullptr; int tt = -1; float bd = 56.0f;
+  for (int t = 0; t < n; t++) for (Instance* i : rt_group((float)ids[t])) {
+    if (i->dead) continue;
+    float cx = (i->bbox_left() + i->bbox_right()) * 0.5f, cy = (i->bbox_top() + i->bbox_bottom()) * 0.5f;
+    float d = point_distance(me->x, me->y, cx, cy);
+    if (d < bd) bd = d, target = i, tt = t;
+  }
+  if (!target) { me->v_dir = oldDir; return false; }
+  float cx = (target->bbox_left() + target->bbox_right()) * 0.5f, cy = (target->bbox_top() + target->bbox_bottom()) * 0.5f;
+  float ox = me->x, oy = me->y;
+  for (int step = 1; step <= 36 && step < (int)bd; step++) {
+    float t = (float)step / std::max(bd, 1.0f);
+    float px = ox + (cx - ox) * t, py = oy + (cy - oy) * t;
+    float d0 = point_direction(px, py, cx, cy);
+    for (int a = 0; a <= 60; a += 5) for (int sgn = 0; sgn < (a ? 2 : 1); sgn++) {
+      float d = d0 + (sgn ? -a : a);
+      if (!place_meeting(me, me, px + lengthdir_x((float)reach[tt], d), py + lengthdir_y((float)reach[tt], d), (float)ids[tt])) continue;
+      me->put(px, py); me->v_dir = d;
+      rt_event(me, me, 6, 53);
+      me->put(ox, oy);
+      for (Instance* c : rt_group(me->v_my_id)) if (!c->dead && c->object_index == obj("objPhoneConversation")) c->put(ox, oy);
+      return true;
+    }
+  }
   me->v_dir = oldDir;
   return false;
+}
+// Arrow-marked telephones in the other story rooms check the player at a
+// fixed offset (Biker's wall phone) or 12 px in front of the phone.  If the
+// ordinary press missed because the player stood next to it, put the player on
+// that point for the event call and restore the real position afterwards.
+static bool a30AimPhonePoints(Instance* me) {
+  if (T(G.v_xbox)) return false;
+  static int ids[3], n = -1, PIMPPHONE = -1;
+  if (n < 0) {
+    static const char* names[3] = {"objPimpPhone", "objPhone", "objBossPhone"};
+    n = 0;
+    for (const char* nm : names) { int o = obj(nm); if (o >= 0) ids[n++] = o; }
+    PIMPPHONE = obj("objPimpPhone");
+  }
+  Instance* ph = nullptr; float bd = 56.0f;
+  for (int t = 0; t < n; t++) for (Instance* i : rt_group((float)ids[t])) {
+    if (i->dead) continue;
+    float d = point_distance(me->x, me->y, i->x, i->y);
+    if (d < bd) bd = d, ph = i;
+  }
+  if (!ph) return false;
+  float ox = me->x, oy = me->y, od = me->v_dir;
+  if ((int)ph->object_index == PIMPPHONE) {
+    me->put(ph->x, ph->y - 32.0f);
+    rt_event(ph, ph, 6, 53);
+    me->put(ox, oy);
+  } else {
+    float d = point_direction(ox, oy, ph->x, ph->y);
+    me->v_dir = d;
+    me->put(ph->x + lengthdir_x(12, d - 180.0f), ph->y + lengthdir_y(12, d - 180.0f));
+    rt_event(ph, ph, 6, 53);
+    me->put(ox, oy);
+    me->v_dir = od;
+  }
+  return true;
 }
 static inline uint32_t a30Mix(uint32_t h, uint32_t v) { h ^= v + 0x9e3779b9u + (h << 6) + (h >> 2); return h; }
 static inline uint32_t a30Bits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
@@ -121,12 +183,15 @@ static bool a30ActivatePoints(Instance* me) {
   }
   if (me && !me->dead) rt_event(me, me, 6, 53);      // house/hospital/jacket scripted interactions
   if (a30StateSig() != beforeSig) return true;
-  if (me && !me->dead) return a30AimHousePoints(me);   // A aimed right: face a nearby house point and retry
+  if (me && !me->dead) {                              // A aimed right or stood outside the tiny point: retry nearby
+    if (a30AimHousePoints(me)) return true;
+    if (a30AimPhonePoints(me)) return true;
+  }
   return false;
 }
 
 static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
-  static const int PLAYER = obj("objPlayer"), DEAD = obj("objPlayerDead"), MASK = obj("objMaskMenu"), TALK = obj("objPhoneConversation"), PAUSE = obj("objPause"), PAUSE2 = obj("objPauseUpdated"), LEVELS = obj("objLevelSelect"), ASK = obj("objFinalDialogue"), ASK2 = obj("objFinalDialogue2"), PUZZLE = obj("objPuzzle"), MOUSE = obj("objPlayerMouse"), BIKER = obj("objPlayerBiker"), DOWNED = obj("objKnockedOut"), CRAWL = obj("objECrawl"), HOBO = obj("objHoboKnockedOut"), SOLID = obj("objSolid"), ENEMY[8] = {obj("objEnemy"), obj("objEnemyIdle"), obj("objBoss"), obj("objEHideM16"), obj("objPanther"), obj("objMiscEnemy"), obj("objPlayerBoss"), obj("objJanitor")};      // the last two: whom the biker fights at the end of his chapters
+  static const int PLAYER = obj("objPlayer"), DEAD = obj("objPlayerDead"), MASK = obj("objMaskMenu"), TALK = obj("objPhoneConversation"), HOUSE = obj("objPlayerMouseHouse"), BIKERHOUSE = obj("objPlayerBikerHouse"), PAUSE = obj("objPause"), PAUSE2 = obj("objPauseUpdated"), LEVELS = obj("objLevelSelect"), ASK = obj("objFinalDialogue"), ASK2 = obj("objFinalDialogue2"), PUZZLE = obj("objPuzzle"), MOUSE = obj("objPlayerMouse"), BIKER = obj("objPlayerBiker"), DOWNED = obj("objKnockedOut"), CRAWL = obj("objECrawl"), HOBO = obj("objHoboKnockedOut"), SOLID = obj("objSolid"), ENEMY[8] = {obj("objEnemy"), obj("objEnemyIdle"), obj("objBoss"), obj("objEHideM16"), obj("objPanther"), obj("objMiscEnemy"), obj("objPlayerBoss"), obj("objJanitor")};      // the last two: whom the biker fights at the end of his chapters
   // no enemies for the game, but to be shot or beaten all the same: only while that is possible, and they do not stand in the way of a finisher
   static const int SWAT = obj("objSwat"), PRISONER = obj("objPrisoner"), FAT[3] = {obj("objFatmanEating"), obj("objFatmanTelephone"), obj("objFatmanShit")};
   const Scheme& S = scheme; float& aim = aimNow; static int mode = -1; static unsigned mute, last; static bool going; in = Input(); auto b = [&](int k) { return (buttons & k) != 0; };
@@ -225,7 +290,8 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
     if (b(P_L)) lHeld++; else { if (lHeld && lHeld <= S.hold) lWait = std::max(S.keep, 2); lHeld = 0; } if (lHeld > S.hold) in.key[16] = true;
     if (lSent) lSent = in.button[1] = false; else if (lWait > 0) { lWait--; if (ready) in.button[2] = lSent = true, lWait = 0, in.button[1] = false; }
   }
-  if (aPress) {                                       // A button also activates arrow points
+  bool houseSeq = me->object_index == HOUSE || me->object_index == BIKERHOUSE;
+  if (aPress || (houseSeq && aPhys && !a30ActHold)) {      // A button also activates points; in house sequences a held A catches the phone as the player walks up
     if (a30ActivatePoints(me)) a30ActHold = true;
   }
   if (a30ActHold) {                                   // no walking for that activation press
