@@ -62,6 +62,8 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
   Physical **A** also interacts with **arrow-marked objects** (floating arrow
   points on phones, pickups, doors, exits, etc.) and pauses movement for that
   press.
+- **Auto-aim on by default**: aim assist is enabled in the default Modern
+  layout and can be turned off in the Controls menu.
 - **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
   spruceOS from Menu.
 - **First-run setup**: the release includes the GMX project in

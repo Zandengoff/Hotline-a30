@@ -188,6 +188,9 @@ L1/R1 shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 **Arrow objects:** walk up to a floating arrow point and press **A** to interact
 with it (phones, item pickups, doors, exits, etc.).
 
+**Auto-aim:** aim assist is on by default in the Modern layout and can be turned
+off in the Controls menu.
+
 | Input | In game |
 |---|---|
 | Left analog stick | Move (Modern/D-Pad layouts: full 360°; Classic: 8-way walking). Aim follows movement unless you aim with the face buttons. |
