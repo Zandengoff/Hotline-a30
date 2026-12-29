@@ -40,7 +40,7 @@ assets and its releases live here:
   contains the stripped A30 binary and the GMX source; `data/` is generated
   privately on first launch (or with PC `prep.sh`). The PSP project
   (**https://github.com/jorgechavezxyz/hotline-psp**) is the runtime build
-  source and also hosts the original assets and a secondary PSP release zip.
+  source and hosts the original PSP port.
 - The PSP runtime is kept read-only in `upstream/hotline-psp` (cloned
   separately, not tracked); all A30 work lives in `spike/a30/`, `spike/gl/`,
   `a30/` and the bundled `gmx/` source.
@@ -58,9 +58,8 @@ assets and its releases live here:
 - **60 Hz fixed-step game loop** with replay-verified deterministic game logic
   and matching ARM checksums.
 - **Audio** through SDL2/ALSA, with Ogg Vorbis music decoded on a dedicated
-  thread via patched `stb_vorbis`, or the PSP release's MP3 music decoded via
-  the bundled CC0 `minimp3`; sound effects use the port's compressed sound
-  pack.
+  thread via patched `stb_vorbis`; sound effects use the port's compressed
+  sound pack.
 - **Input**: analog stick movement, face-button aiming, R1 attack, L1
   pickup/throw, three layouts (Modern, Classic, D-Pad), and A30 prompt art.
   Physical **A** also activates arrow-marked interaction points (and pauses
@@ -70,9 +69,7 @@ assets and its releases live here:
 - **First-run setup**: the release includes the GMX project in
   `Hotline Miami/gmx/`; on first launch the A30 converts it into the private
   `data/` directory with a progress screen over a collage of the game's mask
-  portraits. A GMX project is preferred when present (full-quality original
-  PNG/OGG/WAV conversion); an external PSP release zip (or its extracted
-  `PSP/GAME/HOTLINE/data` folder) is supported as a secondary fallback.
+  portraits, using the original PNG/OGG/WAV assets for full-quality data.
 - **Self-contained package, no prepared data**: prebuilt stripped ARMv7
   binary, launcher, bundled GMX source, on-device first-run setup, and
   PC-side `prep.sh` that converts `gmx/`; no `data/` or generated game C++ is
@@ -87,10 +84,9 @@ Technical notes and verified results: [`docs/A30.md`](docs/A30.md)
 | | |
 | --- | --- |
 | Game | Hotline Miami (original game assets) |
-| Primary asset source (GMX) | **Included in this repository (`gmx/`) and the release**; upstream: **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4/`, tested commit `d7dc510`; license/terms at that URL) |
-| Secondary asset source (PSP release zip) | <https://github.com/jorgechavezxyz/hotline-psp/releases> (`HotlineMiami-PSP-v1.3.zip`) |
+| Asset source (GMX) | **Included in this repository (`gmx/`) and the release**; upstream: **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4/`, tested commit `d7dc510`; license/terms at that URL) |
 | Device | Miyoo A30 running spruceOS |
-| Storage | SD card with `/mnt/SDCARD/Roms/A30PORTS/`; about 600 MB free for the GMX path or 300 MB free for the PSP zip path during first-run setup |
+| Storage | SD card with `/mnt/SDCARD/Roms/A30PORTS/`; about 600 MB free during first-run setup |
 
 1. Download `Hotline-a30.zip` from this repository's
    [Releases](https://github.com/Zandengoff/hotline-a30/releases). It
@@ -109,14 +105,10 @@ Technical notes and verified results: [`docs/A30.md`](docs/A30.md)
    launches skip setup and `save.dat` is preserved. The bundled GMX folder
    can be deleted after `data/` is prepared if you want to save space.
 
-If you want to supply your own assets instead, copy either a GMX project
-folder (from **https://github.com/Pi0h1/HotlineMiami.gmx**, e.g.
-`HotlineMiami.gmx/` or `gmx/`, or its contents directly in `Hotline Miami/`)
-or the **secondary PSP release zip** `HotlineMiami-PSP-v1.3.zip` from
-<https://github.com/jorgechavezxyz/hotline-psp/releases> (or its extracted
-`PSP/GAME/HOTLINE/data/` folder) into `Hotline Miami/`. The GMX path is
-preferred when present; the PSP zip is the smaller fallback using palette
-textures and MP3s.
+If you want to supply your own GMX source instead, copy a GMX project folder
+from **https://github.com/Pi0h1/HotlineMiami.gmx** (e.g. `HotlineMiami.gmx/`
+or `gmx/`, or its contents directly in `Hotline Miami/`) into the game
+folder. A GMX project is preferred when present.
 
 Expected layout:
 
@@ -131,14 +123,14 @@ A30PORTS/
       gfx.bin
       sound.z
       music/
-        *.mp3 (PSP zip) or *.ogg (GMX)
+        *.ogg
         songs.txt
     gmx/                     # bundled GMX source (first-run setup uses this)
     README.md
     NOTICE.md
     LICENSES/
     .tools/
-    # optionally remove gmx/ and supply your own GMX folder or PSP zip
+    # optionally remove gmx/ and supply your own GMX folder
 ```
 
 For off-device preparation from `data/gmx`, a PC-side
@@ -204,10 +196,8 @@ a different compiler/toolchain need the expected hashes updated (or the
   generates `data/` privately on first launch (or with PC `prep.sh`). The
   bundled GMX source and assets are under the Pi0h1 repository terms
   (non-commercial; see **https://github.com/Pi0h1/HotlineMiami.gmx**).
-- The primary GMX source (or PC `prep.sh` from `data/gmx`) uses the original
-  PNG/OGG assets and gives full-quality data. The secondary PSP release zip
-  path uses its palette textures (slightly lower color depth on a few large
-  sprites) and MP3 music.
+- The GMX source (bundled, or PC `prep.sh` from `data/gmx`) uses the original
+  PNG/OGG assets and gives full-quality data.
 - Not tested on A30 operating systems other than spruceOS.
 
 ## Upstream and credits
@@ -220,8 +210,8 @@ a different compiler/toolchain need the expected hashes updated (or the
 - [nothings/stb](https://github.com/nothings/stb) — `stb_vorbis` Ogg Vorbis
   decoder and `stb_image` PNG decoder for first-run GMX extraction (MIT /
   Public Domain)
-- [lieff/minimp3](https://github.com/lieff/minimp3) — MP3 decoder for the
-  PSP release soundtrack on first-run setup (CC0 / Public Domain)
+- [lieff/minimp3](https://github.com/lieff/minimp3) — MP3 decoder (CC0 /
+  Public Domain)
 - Hotline Miami was created by Jonatan Söderström and Dennis Wedin (Dennaton
   Games) and published by Devolver Digital. The game, its art and its music
   belong to their respective owners. Buy the game:

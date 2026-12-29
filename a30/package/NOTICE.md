@@ -9,9 +9,9 @@ and OGG music from **https://github.com/Pi0h1/HotlineMiami.gmx** at commit
 (not open source; non-commercial, free distribution of compiled projects only;
 Hotline Miami copyright Dennaton Games). This package grants no additional
 license. Prepared `data/` (`meta.bin`, `rooms.bin`, `gfx.bin`, `sound.z`,
-`music/*.mp3` or `music/*.ogg`, `music/songs.txt`) is generated privately on
-first launch from the bundled GMX source (or a user-supplied GMX/PSP source)
-or on a PC with `prep.sh`; keep prepared data private.
+`music/*.ogg`, `music/songs.txt`) is generated privately on first launch from
+the bundled GMX source (or another GMX source) or on a PC with `prep.sh`; keep
+prepared data private.
 
 *Hotline Miami* — Copyright 2012 Dennaton Games. All rights reserved.
 Published by Devolver Digital. *Hotline Miami* and related names/logos/assets
@@ -30,7 +30,7 @@ Devolver Digital, or the Hotline Miami community source maintainers.
 | `.tools/` preparation tools | `prep.py`, `export_pack_a30.py`, `a30_art.py`, `export_gles.py`, `sounds.py`, `project.py`, `gml.py`, `psp_art.py`, `mksongs-host`, `mksongs.cpp`, `stb_vorbis.c`, `stb_vorbis.h`, `stb_vorbis-granulepos-neg1.patch`, `THIRD_PARTY.md` | Adapted/bundled from `hotline-psp` tools and the A30 port work above; used on the PC with the bundled GMX project or a user-supplied GMX/PSP source. See the component table below. |
 | stb_vorbis v1.25 | Ogg Vorbis decoder: compiled into `hotel-a30` for music playback, into `mksongs-host` for sample counting, and shipped as source for fallback building | `nothings/stb` (`stb_vorbis.c`, blob `ca371fce974f5ace7a050a73a1047f1059546343`). Dual-licensed **MIT / Public Domain** (see `LICENSES/stb_vorbis.txt`). `stb_vorbis-granulepos-neg1.patch` is a local one-line bug fix (accept legal Ogg header granule position `-1`), applied at build time to a temporary copy; the vendored `.c` is unchanged. |
 | stb_image v2.34 | PNG decoder compiled into `hotel-a30` for first-run GMX sprite/font/background images | `https://github.com/nothings/stb` (`stb_image.h`). Dual-licensed **MIT / Public Domain** (see `LICENSES/stb_image.txt`). |
-| minimp3 | MP3 decoder compiled into `hotel-a30` for the PSP release soundtrack copied by first-run setup | `https://github.com/lieff/minimp3` (`minimp3.h`). **CC0 1.0 Universal / public domain** (see `LICENSES/minimp3.txt`). |
+| minimp3 | MP3 decoder compiled into `hotel-a30` as optional fallback music support | `https://github.com/lieff/minimp3` (`minimp3.h`). **CC0 1.0 Universal / public domain** (see `LICENSES/minimp3.txt`). |
 | SDL2 | Window/GLES2 context, input, audio (device system libraries; **not bundled** in this package) | Linked dynamically from `/usr/miyoo/lib` on the A30. SDL2 is zlib-licensed; notice in `LICENSES/sdl2.zlib.txt`. |
 | zlib | `sound.z` compression (device `libz.so.1`; not bundled) and Python's stdlib | zlib license; notice in `LICENSES/zlib.zlib.txt`. |
 
@@ -47,8 +47,8 @@ Devolver Digital, or the Hotline Miami community source maintainers.
   **https://github.com/Pi0h1/HotlineMiami.gmx** @ `d7dc510`.
 - **Prepared privately by the user:** everything under `Hotline Miami/data/`,
   either by first-run setup on the A30 from the bundled/other GMX project or
-  optional PSP release zip, or on a PC with `prep.sh`. Keep prepared data
-  private and follow the GMX terms at
+  on a PC with `prep.sh`. Keep prepared data private and follow the GMX terms
+  at
   **https://github.com/Pi0h1/HotlineMiami.gmx**.
 - **Public release:** this package is for private/personal use. A public
   release requires explicit permission from the `hotline-psp` author,
@@ -75,7 +75,7 @@ Devolver Digital, or the Hotline Miami community source maintainers.
 - License: MIT or Public Domain (dual, choose either); full text in
   `LICENSES/stb_image.txt`.
 - Compiled into `hotel-a30` only for decoding PNGs from a GMX project during
-  first-run extraction; the PSP zip path reads its own texture data.
+  first-run extraction.
 
 ### HotlineMiami.gmx source
 
@@ -88,8 +88,8 @@ Devolver Digital, or the Hotline Miami community source maintainers.
 - Single-header MP3 decoder from <https://github.com/lieff/minimp3>.
 - License: CC0 1.0 Universal / public domain dedication; full text in
   `LICENSES/minimp3.txt`.
-- Used only to decode the MP3 music files copied from the PSP release zip by
-  the A30's first-run setup; no MP3 audio is bundled in this package.
+- Optional MP3 music fallback support in the music thread; the primary GMX
+  path uses the original OGG files via stb_vorbis.
 
 ### SDL2 and zlib
 

@@ -54,9 +54,8 @@ static void audioCallback(void*, Uint8* o, int n) { sndMix((int16_t*)o, n / 4); 
 
 // ---- music decoder thread (port of snd_psp.cpp:42-57)
 // PC-prep packages carry OGG files (decoded with stb_vorbis, sample counts in
-// songs.txt from mksongs). First-run packages extracted from the PSP release
-// carry its MP3s (decoded with minimp3; skip the 1105-sample encoder/decoder
-// delay like snd_psp.cpp and loop at the PSP songs.txt sample count).
+// songs.txt from mksongs). Optional MP3 files are decoded with minimp3
+// (skipping the 1105-sample delay like snd_psp.cpp).
 static const unsigned MP3_DELAY = 1105;
 
 struct Mp3State {

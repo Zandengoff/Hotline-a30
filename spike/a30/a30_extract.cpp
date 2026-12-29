@@ -1,13 +1,13 @@
 // a30_extract.cpp — first-run Hotline Miami A30 asset extraction.
 //
-// Source: the Hotline Miami PSP release zip (HotlineMiami-PSP-v*.zip from
-// https://github.com/jorgechavezxyz/hotline-psp) or an extracted copy of its
-// PSP/GAME/HOTLINE/data folder. Output: the private A30 data/ folder:
+// Primary source: a GMX project (Pi0h1/HotlineMiami.gmx @ d7dc510, or the PSP
+// project's data/gmx mirror). A PSP data archive is also accepted as an
+// internal fallback. Output: the private A30 data/ folder:
 //
 //   data/meta.bin     HMP2 pack (A30 prompt badges, A30 title wordmark)
 //   data/rooms.bin    decompressed from rooms.z (byte-identical to PC prep)
 //   data/gfx.bin      HMGA atlas converted from PSP 4/8-bit texture sheets
-//   data/sound.z      copied from the PSP release (identical format/data)
+//   data/sound.z      copied from the PSP data (identical format/data)
 //   data/music/*.mp3  copied unchanged (A30 audio decodes MP3 via minimp3)
 //   data/music/songs.txt  PSP sample counts (name, samples, frames)
 //
@@ -359,7 +359,7 @@ struct AssetSource {
     path = src;
     if (!zip.open(src, err)) return false;
     prefix.clear();
-    // Prefer the canonical PSP release path; also accept a zip whose root is data/.
+    // Prefer the canonical PSP data path; also accept a zip whose root is data/.
     std::vector<std::string> prefixes;
     for (const auto& e : zip.list()) {
       if (e.name == "PSP/GAME/HOTLINE/data/meta.z") prefixes.insert(prefixes.begin(), "PSP/GAME/HOTLINE/data/");
@@ -2316,7 +2316,7 @@ A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string&
   std::string err;
   if (!src.open(source, err)) return fail(err);
   res.sourceName = baseName(source);
-  report("Reading PSP release", 3, res.sourceName.c_str());
+  report("Reading asset source", 3, res.sourceName.c_str());
 
   // Copy/convert into a sibling temporary directory; install only after checks.
   std::string tmp = joinPath(gameDir, ".hotline-firstrun-tmp");
@@ -2336,7 +2336,7 @@ A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string&
   // 2. music + songs.txt
   report("Copying music", 8, "music");
   std::vector<std::string> mp3s = src.listMusic();
-  if (mp3s.empty()) { removeTree(tmp); return fail("PSP release contains no music/*.mp3 files"); }
+  if (mp3s.empty()) { removeTree(tmp); return fail("PSP data contains no music/*.mp3 files"); }
   std::string songsText((const char*)songsTxt.data(), songsTxt.size());
   // Validate songs.txt names against the extracted MP3s.
   {
@@ -2360,7 +2360,7 @@ A30ExtractResult a30RunPspExtract(const std::string& gameDir, const std::string&
     if (listed.empty()) { removeTree(tmp); return fail("PSP music/songs.txt is empty"); }
     for (const auto& name : listed) {
       if (std::find(mp3s.begin(), mp3s.end(), name + ".mp3") == mp3s.end()) {
-        removeTree(tmp); return fail("PSP release is missing music/" + name + ".mp3");
+        removeTree(tmp); return fail("PSP data is missing music/" + name + ".mp3");
       }
     }
   }

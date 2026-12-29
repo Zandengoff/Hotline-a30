@@ -8,7 +8,7 @@
   `LICENSES/stb_image.txt`.
 - **Use:** `spike/a30/a30_extract.cpp` defines `STB_IMAGE_IMPLEMENTATION` and
   decodes the GMX project's PNG sprites, fonts and backgrounds during
-  on-device first-run extraction. Not used for the PSP release zip path.
+  on-device first-run extraction.
 
 ## minimp3 (MP3 decoder for first-run PSP assets)
 
@@ -17,12 +17,10 @@
 - **License:** CC0 1.0 Universal / public domain dedication (license text in
   `LICENSES/minimp3.txt`).
 - **Use:** `spike/a30/a30_audio.cpp` defines `MINIMP3_IMPLEMENTATION` and
-  compiles minimp3 into `hotel-a30` so the music thread can decode the MP3
-  files copied from the PSP release zip by the first-run extractor. OGG files
-  from PC `prep.sh` (gmx `datafiles`) continue to use `stb_vorbis`.
-- **Modes:** 44.1 kHz stereo files from the PSP release; mono is duplicated to
-  stereo, and the fixed 1105-sample encoder/decoder delay is skipped exactly
-  like `runtime/snd_psp.cpp`.
+  compiles minimp3 into `hotel-a30` as optional MP3 fallback music support;
+  the primary GMX path uses OGG files via `stb_vorbis`.
+- **Modes:** 44.1 kHz stereo; mono is duplicated to stereo, and the fixed
+  1105-sample encoder/decoder delay is skipped like `runtime/snd_psp.cpp`.
 
 ## stb_vorbis (Ogg Vorbis decoder)
 

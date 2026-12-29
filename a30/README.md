@@ -9,8 +9,7 @@ The package bundles the GMX project source in `gmx/` (from
 <https://github.com/Pi0h1/HotlineMiami.gmx> @ `d7dc510`; see that URL for the
 source/license terms) and copies it to `Hotline Miami/gmx/` in the release, so
 first-run setup works without a separate download. No prepared `data/` is
-shipped; `prep.sh` can also convert the GMX source on a PC, and an external
-PSP release zip is supported as a secondary fallback.
+shipped; `prep.sh` can also convert the GMX source on a PC.
 
 ## Layout
 
@@ -24,7 +23,7 @@ PSP release zip is supported as a secondary fallback.
 | `a30/build.sh` | Builds the package and `a30/dist/Hotline-a30.zip` |
 | `a30/tools/build_package.py` | Staging, ARM strip, gate, generated-data checks and zip |
 | `a30/tools/test_package.sh` | End-to-end host test of the built package |
-| `a30/tools/test_first_run.sh` | Host test of the PSP-zip/folder and GMX extractors |
+| `a30/tools/test_first_run.sh` | Host test of the GMX and PSP-data extractor |
 | `a30/tools/build_mksongs_host.sh` | Builds the host OGG sample counter for `prep.sh` |
 | `a30/package/` | Launcher, README, notices, licenses and PC-side `prep.sh` tools |
 | `a30/pins.env` | Reference hashes for binaries and prepared data |
@@ -44,12 +43,11 @@ git clone https://github.com/jorgechavezxyz/hotline-psp upstream/hotline-psp
 git -C upstream/hotline-psp checkout 12466cd
 ```
 
-For player downloads, the primary asset source is the GMX project
+For player downloads, the asset source is the GMX project
 <https://github.com/Pi0h1/HotlineMiami.gmx> (`Source/GameMaker Studio 1.4/`
 at `d7dc510`, mirrored at
-<https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>); the
-secondary source is the PSP release zip at
-<https://github.com/jorgechavezxyz/hotline-psp/releases>.
+<https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>), which
+is bundled in `gmx/` and included in the release package.
 
 ## 2. Build the A30 binary
 
@@ -83,11 +81,8 @@ write it elsewhere.
 sh a30/build.sh
 sh a30/tools/test_package.sh
 
-# optional: also test first-run extraction from a PSP release zip
-HOTLINE_PSP_ZIP=/path/to/HotlineMiami-PSP-v1.3.zip sh a30/tools/test_package.sh
-
-# or run the extractor tests directly (PSP zip and/or GMX project folder)
-sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip upstream/hotline-psp/data/gmx
+# or run the extractor tests directly (GMX project folder)
+sh a30/tools/test_first_run.sh gmx
 ```
 
 `build_package.py`:
@@ -108,7 +103,7 @@ GMX source, runs `prep.sh` from the extracted package against its bundled
 `gmx/`, verifies the prepared data hashes, the 23 copied OGGs, temp cleanup
 and bad-input handling, checks that the launcher passes missing `data/`
 through to `hotel-a30`'s first-run setup, and runs `test_first_run.sh` for the
-GMX project (and a PSP release zip when `HOTLINE_PSP_ZIP` is set).
+bundled GMX project.
 
 ## 5. Install
 
@@ -127,8 +122,8 @@ A30PORTS/
     ...
 ```
 
-The first launch converts the bundled GMX project (or any GMX project / PSP
-release zip placed in the game folder) into `data/`. See [`package/README.md`](package/README.md) for
+The first launch converts the bundled GMX project (or any GMX project placed
+in the game folder) into `data/`. See [`package/README.md`](package/README.md) for
 asset-source details, the PC-side `prep.sh` alternative, controls, files,
 troubleshooting and licensing.
 
@@ -138,8 +133,8 @@ See [`pins.env`](pins.env) for the authoritative values:
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| `spike/a30/bin/hotel-a30` (unstripped) | 4,746,884 | `4f4a178fc05ea544bc43a4a0ce4981faeecf854dea011383c80ed30c701f775c` |
-| `Hotline Miami/hotel-a30` (stripped) | 3,993,260 | `83b648558df14d11cbbb4e6a581925ac69d68cc7f8276f174bbcfdf5f777b2a1` |
+| `spike/a30/bin/hotel-a30` (unstripped) | 4,746,884 | `40cb43c405b813f5085c4a5244d8374c3380b33d9991beb8970a359911112e84` |
+| `Hotline Miami/hotel-a30` (stripped) | 3,993,260 | `ed83a243d3275bc5d81c5ff31b955ed88f4265f9aa5a11bf7db2c4fc05e9c290` |
 | `Hotline Miami/.tools/mksongs-host` | 94,144 | `12ce4a9c95192f12d5e76324bea7f212c5427b85a20544579ff2fc548ae4dee1` |
 
 Rebuilds with a different compiler/toolchain may need these hashes updated

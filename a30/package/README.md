@@ -54,8 +54,7 @@ Hotline Miami/data/
   rooms.bin       room records
   gfx.bin         GLES2 texture atlas for Mali-400
   sound.z         75 sound effects (IMA ADPCM + zlib)
-  music/*.mp3     first-run path: PSP release MP3s copied unchanged (decoded by minimp3)
-  music/*.ogg     PC-prep path: your original OGG files copied unchanged (stb_vorbis)
+  music/*.ogg     original OGG songs copied unchanged (stb_vorbis)
   music/songs.txt sample counts for the music thread
 ```
 
@@ -89,20 +88,10 @@ Steps:
    Later launches skip extraction and use `data/` directly. The bundled `gmx/`
    folder may be deleted after setup to save space.
 
-**Secondary asset source (optional):** if you prefer the smaller PSP release
-package, remove or replace `Hotline Miami/gmx/` and put
-`HotlineMiami-PSP-v1.3.zip` from
-<https://github.com/jorgechavezxyz/hotline-psp/releases> into
-`/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (or put its extracted
-`PSP/GAME/HOTLINE/data/` folder there). The PSP path uses the release's
-palette textures and MP3 music (`minimp3` decoder in the binary) and needs
-about 300 MB free during setup.
-
 **Overriding the primary GMX source:** you can instead put any other GMX
 project folder (from **https://github.com/Pi0h1/HotlineMiami.gmx**, e.g.
 `HotlineMiami.gmx/` or `gmx/`, or the PSP project's `data/gmx/`) in
-`Hotline Miami/`; a GMX project is preferred over the PSP zip when both are
-present.
+`Hotline Miami/`; a GMX project is preferred when present.
 
 First-run setup preserves `save.dat`, leaves existing files such as
 `controls.txt` alone, and if the source is missing or damaged shows an error
@@ -174,7 +163,7 @@ Expected layout on the SD card:
   Hotline Miami/
     hotel-a30
     gmx/                    # bundled GMX source (from Pi0h1/HotlineMiami.gmx @ d7dc510)
-    data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/*.ogg OR *.mp3,music/songs.txt}
+    data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/*.ogg,music/songs.txt}
     README.md, NOTICE.md, LICENSES/, .tools/
 ```
 
@@ -186,11 +175,10 @@ itself: launch from spruce, or through the project's build-test harness
 (which stops MainUI first and restores it after exit). Do not start it from
 a shell while MainUI is running.
 
-If `data/` is missing, `hotel-a30` enters first-run setup: it prefers the
-bundled `gmx/` or any GMX project (primary, full-quality), then falls back to
-a PSP release zip/folder (secondary), otherwise shows an error screen
-explaining what to copy. The launcher itself only checks that the game folder
-and executable exist.
+If `data/` is missing, `hotel-a30` enters first-run setup: it converts the
+bundled `gmx/` or any GMX project in the game folder, otherwise shows an error
+screen explaining what is missing. The launcher itself only checks that the
+game folder and executable exist.
 
 ## Controls (A30)
 
@@ -270,18 +258,16 @@ Other behavior:
   (`Source/GameMaker Studio 1.4`, mirrored at
   <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>) into
   `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (it must contain
-  `HotlineMiami.project.gmx` and `datafiles/*.ogg`). Alternatively use the
-  secondary PSP release zip `HotlineMiami-PSP-v*.zip` from
-  <https://github.com/jorgechavezxyz/hotline-psp/releases> (or its extracted
-  `PSP/GAME/HOTLINE/data/` folder). Then launch again, or prepare `data/` on a
-  PC with `prep.sh` from the bundled or downloaded GMX folder.
+  `HotlineMiami.project.gmx` and `datafiles/*.ogg`). Then launch again, or
+  prepare `data/` on a PC with `prep.sh` from the bundled or downloaded GMX
+  folder.
 - **"data is missing"** — the game/launcher reports which files are absent;
-  either let first-run setup run with a PSP release zip present, or run
-  `prep.sh` on the PC and make sure `Hotline Miami/data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/songs.txt}`
+  either let first-run setup run with the bundled/other GMX source present, or
+  run `prep.sh` on the PC and make sure `Hotline Miami/data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/songs.txt}`
   exist on the card.
-- **First-run setup is slow** — the conversion reads/decodes the PSP textures
-  and copies ~100 MB of music to the SD card; allow several minutes and do not
-  power off until the progress screen finishes.
+- **First-run setup is slow** — the conversion decodes the GMX PNGs/WAVs and
+  copies the music to the SD card; allow several minutes and do not power off
+  until the progress screen finishes.
 - **"missing executable"** or permission errors — some unzip tools drop the
   executable bit: `chmod +x Hotline Miami.sh Hotline Miami/hotel-a30 Hotline Miami/.tools/prep.sh
   Hotline Miami/.tools/mksongs-host`.

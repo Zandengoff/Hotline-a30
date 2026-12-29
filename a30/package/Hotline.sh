@@ -7,8 +7,8 @@
 #       hotel-a30                             A30 port binary
 #       data/                                 PRIVATE data prepared either by
 #                                             the first-run setup on the A30
-#                                             from a PSP release zip, or on a
-#                                             PC with prep.sh (never shipped)
+#                                             from the bundled GMX source, or
+#                                             on a PC with prep.sh (never shipped)
 #       README.md, NOTICE.md, LICENSES/, prep.sh, .tools/
 #
 # Start it from the spruceOS menu (or through the build-test harness, which
@@ -108,8 +108,8 @@ log "SDL_VIDEODRIVER=$SDL_VIDEODRIVER SDL_AUDIODRIVER=$SDL_AUDIODRIVER A30_ROT=$
 log "LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
 
 # Missing data is not an error here: hotel-a30 starts its first-run setup
-# screen and extracts/prepares data/ from a PSP release zip in this folder
-# (or an extracted PSP/GAME/HOTLINE/data folder). See README.md.
+# screen and extracts/prepares data/ from the bundled (or supplied) GMX
+# project folder. See README.md.
 if [ ! -d "$GAME" ]; then
 	say "Hotline Miami A30: game folder not found: $GAME"
 	say "Extract Hotline-a30.zip into /mnt/SDCARD/Roms/A30PORTS/ so Hotline Miami.sh and Hotline Miami/ sit together."

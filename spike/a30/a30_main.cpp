@@ -603,7 +603,7 @@ void bootFailScreen(const std::string& error) {
   std::string e = error.empty() ? "Could not prepare the game data." : error;
   cv.wrap(28, 84, 2, kBootCream, e, 37, 4);
   cv.wrap(28, 224, 2, kBootDim,
-          "Put the PSP release zip or the\nHotlineMiami.gmx source folder\n(HotlineMiami.project.gmx) in\nthe Hotline Miami folder, or\nprepare data on a PC with prep.sh,\nthen launch again.",
+          "Put the HotlineMiami.gmx source\nfolder (HotlineMiami.project.gmx)\nin the Hotline Miami folder, or\nprepare data on a PC with prep.sh,\nthen launch again.",
           37, 6);
   cv.text(28, 424, 2, kBootYellow, "PRESS ANY BUTTON TO QUIT.");
   bootPresent(cv);
@@ -1027,7 +1027,7 @@ int main(int argc, char** argv) {
     std::string src = a30FindFirstRunAssets(".");
     if (src.empty()) {
       bootSetMaskPreviews({});
-      std::string msg = "No game assets were found. Put the HotlineMiami.gmx source folder or the PSP release zip (HotlineMiami-PSP-v*.zip) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
+      std::string msg = "No game assets were found. Put the HotlineMiami.gmx source folder (HotlineMiami.project.gmx + datafiles/*.ogg) in the Hotline Miami folder, or prepare data/ on a PC with prep.sh.";
       a30Log("first-run setup: %s\n", msg.c_str());
       bootFailScreen(msg);
       bootWaitButton();

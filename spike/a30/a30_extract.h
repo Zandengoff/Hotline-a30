@@ -1,10 +1,9 @@
 // a30_extract.h — first-run extraction of Hotline Miami assets on the A30.
 //
-// Turns a Hotline Miami PSP release zip (HotlineMiami-PSP-v*.zip from
-// github.com/jorgechavezxyz/hotline-psp) or its extracted
-// PSP/GAME/HOTLINE/data folder into the private data/ directory used by
-// hotel-a30. Pure C++/zlib, no SDL or GL: shared by the device binary (with a
-// progress UI) and the host test tool.
+// Turns a Hotline Miami GMX project (or, as an internal fallback, a PSP data
+// archive/folder) into the private data/ directory used by hotel-a30. Pure
+// C++/zlib, no SDL or GL: shared by the device binary (with a progress UI)
+// and the host test tool.
 #pragma once
 #include <cstdint>
 #include <string>
@@ -39,7 +38,7 @@ std::string a30FindPspAssets(const std::string& gameDir);
 std::string a30FindGmxAssets(const std::string& gameDir);
 
 // Finds either source: a GMX project is preferred when present (full-quality
-// original PNG/OGG assets), otherwise a PSP release zip or extracted data
+// original PNG/OGG assets), otherwise a PSP data archive or extracted data
 // folder. Returns "" if neither is present.
 std::string a30FindFirstRunAssets(const std::string& gameDir);
 
@@ -62,7 +61,7 @@ struct A30MaskPreview {
 
 // Best-effort load of the game's playable mask sprites (rooster, bat, camel,
 // ...) for the boot-screen collage. Works from a GMX project (PNG frames) or
-// a PSP release zip/folder (mask sprites decoded from meta.z/tex.z; pass the
+// a PSP data archive/folder (mask sprites decoded from meta.z/tex.z; pass the
 // compiled sprite-name table to map names to sprite indices). Returns true
 // if at least one mask was loaded; failure leaves out empty.
 bool a30LoadMaskPreviews(const std::string& source, const char* const* spriteNames, int spriteNameCount,
