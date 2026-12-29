@@ -29,10 +29,10 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
 - A port of Hotline Miami to the **Miyoo A30** (ARMv7-A, Mali-400 GLES2,
   480×640 portrait panel, glibc 2.23 / Linux 3.4, spruceOS).
 - **GMX project source included.** The GameMaker: Studio 1.4 project from
-  **https://github.com/Pi0h1/HotlineMiami.gmx** (commit `d7dc510`) is bundled
-  in `gmx/` and in the release package under `Hotline Miami/gmx/`, so
-  first-run setup works without a separate asset download. See
-  **https://github.com/Pi0h1/HotlineMiami.gmx** for its license/terms.
+  **https://github.com/Pi0h1/HotlineMiami.gmx** (commit `d7dc510`; its
+  license/terms are at that repository) is bundled in `gmx/` and in the
+  release package under `Hotline Miami/gmx/`, so first-run setup works
+  without a separate asset download.
 - **No prebuilt `data/` or generated game C++ is shipped.** The release
   contains the stripped A30 binary and the GMX source; `data/` is generated
   privately on first launch (or with PC `prep.sh`). The PSP project
