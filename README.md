@@ -71,9 +71,7 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
   `data/` directory with a progress screen over a collage of the game's mask
   portraits, using the original PNG/OGG/WAV assets for full-quality data.
 - **Self-contained package, no prepared data**: prebuilt stripped ARMv7
-  binary, launcher, bundled GMX source, on-device first-run setup, and
-  PC-side `prep.sh` that converts `gmx/`; no `data/` or generated game C++ is
-  shipped.
+  binary, launcher, bundled GMX source, and on-device first-run setup.
 
 Technical notes and verified results: [`docs/A30.md`](docs/A30.md) ·
 Build from source: [`docs/BUILDING.md`](docs/BUILDING.md)
