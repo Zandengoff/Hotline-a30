@@ -31,13 +31,19 @@ assets and its releases live here:
 
 - A port of Hotline Miami to the **Miyoo A30** (ARMv7-A, Mali-400 GLES2,
   480×640 portrait panel, glibc 2.23 / Linux 3.4, spruceOS).
-- **No game assets, music, or generated game C++ are included.** The game
-  assets are downloaded separately from the original PSP project:
-  **https://github.com/jorgechavezxyz/hotline-psp** (`data/gmx/` and its PSP
-  release zips).
+- **GMX project source included.** The GameMaker: Studio 1.4 project from
+  **https://github.com/Pi0h1/HotlineMiami.gmx** (commit `d7dc510`) is bundled
+  in `gmx/` and in the release package under `Hotline Miami/gmx/`, so
+  first-run setup works without a separate asset download. See
+  **https://github.com/Pi0h1/HotlineMiami.gmx** for its license/terms.
+- **No prebuilt `data/` or generated game C++ is shipped.** The release
+  contains the stripped A30 binary and the GMX source; `data/` is generated
+  privately on first launch (or with PC `prep.sh`). The PSP project
+  (**https://github.com/jorgechavezxyz/hotline-psp**) is the runtime build
+  source and also hosts the original assets and a secondary PSP release zip.
 - The PSP runtime is kept read-only in `upstream/hotline-psp` (cloned
-  separately, not tracked); all A30 work lives in `spike/a30/`, `spike/gl/`
-  and `a30/`.
+  separately, not tracked); all A30 work lives in `spike/a30/`, `spike/gl/`,
+  `a30/` and the bundled `gmx/` source.
 - Not affiliated with Dennaton Games, Devolver Digital, or the upstream PSP
   maintainers.
 
@@ -61,16 +67,16 @@ assets and its releases live here:
   movement for that press).
 - **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
   spruceOS from Menu.
-- **First-run setup**: put either the PSP release zip (or its extracted
-  `PSP/GAME/HOTLINE/data` folder) or a GMX source project
-  (`HotlineMiami.project.gmx` + `datafiles/*.ogg`) in the game folder and the
-  A30 converts it on first launch into the private `data/` directory. The
-  setup screen shows progress over a collage of the game's mask portraits. A
-  GMX project is preferred when present (full-quality original PNG/OGG/WAV
-  conversion).
-- **Data-free package**: prebuilt stripped ARMv7 binary, launcher, on-device
-  first-run setup, and PC-side `prep.sh` that converts `data/gmx`; no assets
-  or generated game C++ are shipped.
+- **First-run setup**: the release includes the GMX project in
+  `Hotline Miami/gmx/`; on first launch the A30 converts it into the private
+  `data/` directory with a progress screen over a collage of the game's mask
+  portraits. A GMX project is preferred when present (full-quality original
+  PNG/OGG/WAV conversion); an external PSP release zip (or its extracted
+  `PSP/GAME/HOTLINE/data` folder) is supported as a secondary fallback.
+- **Self-contained package, no prepared data**: prebuilt stripped ARMv7
+  binary, launcher, bundled GMX source, on-device first-run setup, and
+  PC-side `prep.sh` that converts `gmx/`; no `data/` or generated game C++ is
+  shipped.
 
 Technical notes and verified results: [`docs/A30.md`](docs/A30.md)
 
@@ -81,42 +87,36 @@ Technical notes and verified results: [`docs/A30.md`](docs/A30.md)
 | | |
 | --- | --- |
 | Game | Hotline Miami (original game assets) |
-| Primary asset source (GMX) | **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4/`, tested commit `d7dc510`; also mirrored at <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>) |
+| Primary asset source (GMX) | **Included in this repository (`gmx/`) and the release**; upstream: **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4/`, tested commit `d7dc510`; license/terms at that URL) |
 | Secondary asset source (PSP release zip) | <https://github.com/jorgechavezxyz/hotline-psp/releases> (`HotlineMiami-PSP-v1.3.zip`) |
 | Device | Miyoo A30 running spruceOS |
 | Storage | SD card with `/mnt/SDCARD/Roms/A30PORTS/`; about 600 MB free for the GMX path or 300 MB free for the PSP zip path during first-run setup |
 
 1. Download `Hotline-a30.zip` from this repository's
-   [Releases](https://github.com/Zandengoff/hotline-a30/releases).
-2. Download the **GMX source (primary, full-quality)** from
-   **https://github.com/Pi0h1/HotlineMiami.gmx** at commit `d7dc510`; the
-   project folder is `Source/GameMaker Studio 1.4/` inside that repository
-   (the same folder is mirrored at
-   <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>).
-   It contains `HotlineMiami.project.gmx`, `sprites/`, `background/`,
-   `fonts/`, `rooms/`, `objects/`, `sound/` and `datafiles/*.ogg`.
-   **Secondary alternative:** download the **PSP release zip**
-   `HotlineMiami-PSP-v1.3.zip` from
-   <https://github.com/jorgechavezxyz/hotline-psp/releases> (or use its
-   extracted `PSP/GAME/HOTLINE/data/` folder).
-3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
-4. Copy the asset source into `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/`:
-   - **Primary (GMX):** copy the GMX project folder (for example
-     `Hotline Miami/HotlineMiami.gmx/` or `Hotline Miami/gmx/`, containing
-     `HotlineMiami.project.gmx` at its root), its contents directly in
-     `Hotline Miami/`, or a `hotline-psp/` checkout so
-     `Hotline Miami/hotline-psp/data/gmx/` exists.
-   - **Secondary (PSP zip):** copy `HotlineMiami-PSP-v1.3.zip` (it may also
-     sit next to the game folder in `A30PORTS/`), or its extracted
-     `PSP/GAME/HOTLINE/data/` folder.
-5. Launch **Hotline Miami** from **Games → Ports** in spruceOS. The first-run
-   setup screen converts the source into `Hotline Miami/data/` (A30 prompt
-   badges, title wordmark, GLES2 atlas, rooms, sounds and music). **GMX is the
-   primary and preferred source** when both are present; it gives full-quality
-   PNG/OGG data, while the PSP zip is the smaller secondary fallback using
-   palette textures and MP3s. This takes several minutes; do not power off
-   while it runs. Later launches skip setup and `save.dat` is preserved. The
-   asset source can be deleted afterwards.
+   [Releases](https://github.com/Zandengoff/hotline-a30/releases). It
+   includes the GMX source in `Hotline Miami/gmx/` (from
+   **https://github.com/Pi0h1/HotlineMiami.gmx** at commit `d7dc510`; see
+   that repository for the source license/terms).
+2. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`. No separate
+   asset download is required: the bundled `Hotline Miami/gmx/` contains
+   `HotlineMiami.project.gmx`, `sprites/`, `background/`, `fonts/`, `rooms/`,
+   `objects/`, `sound/` and `datafiles/*.ogg`.
+3. Launch **Hotline Miami** from **Games → Ports** in spruceOS. The first-run
+   setup screen converts the bundled GMX source into `Hotline Miami/data/`
+   (A30 prompt badges, title wordmark, GLES2 atlas, rooms, sounds and music).
+   **GMX is the primary and preferred source** and gives full-quality PNG/OGG
+   data. This takes several minutes; do not power off while it runs. Later
+   launches skip setup and `save.dat` is preserved. The bundled GMX folder
+   can be deleted after `data/` is prepared if you want to save space.
+
+If you want to supply your own assets instead, copy either a GMX project
+folder (from **https://github.com/Pi0h1/HotlineMiami.gmx**, e.g.
+`HotlineMiami.gmx/` or `gmx/`, or its contents directly in `Hotline Miami/`)
+or the **secondary PSP release zip** `HotlineMiami-PSP-v1.3.zip` from
+<https://github.com/jorgechavezxyz/hotline-psp/releases> (or its extracted
+`PSP/GAME/HOTLINE/data/` folder) into `Hotline Miami/`. The GMX path is
+preferred when present; the PSP zip is the smaller fallback using palette
+textures and MP3s.
 
 Expected layout:
 
@@ -133,11 +133,12 @@ A30PORTS/
       music/
         *.mp3 (PSP zip) or *.ogg (GMX)
         songs.txt
+    gmx/                     # bundled GMX source (first-run setup uses this)
     README.md
     NOTICE.md
     LICENSES/
     .tools/
-    # optionally the PSP zip or a GMX project folder for first-run setup
+    # optionally remove gmx/ and supply your own GMX folder or PSP zip
 ```
 
 For off-device preparation from `data/gmx`, a PC-side
@@ -199,9 +200,10 @@ a different compiler/toolchain need the expected hashes updated (or the
 - The Mali-400 is OpenGL ES 2.0 only; some rotated pixel-art sampling shimmer
   may remain, and the credits glow uses a reduced-resolution layer by default
   to hold 60 fps.
-- The package is data-free: you must obtain the PSP release zip or `data/gmx`
-  from the original PSP project and prepare `data/` (on-device first-run
-  setup or PC `prep.sh`) before playing.
+- No prepared `data/` is bundled: the release includes the GMX source and
+  generates `data/` privately on first launch (or with PC `prep.sh`). The
+  bundled GMX source and assets are under the Pi0h1 repository terms
+  (non-commercial; see **https://github.com/Pi0h1/HotlineMiami.gmx**).
 - The primary GMX source (or PC `prep.sh` from `data/gmx`) uses the original
   PNG/OGG assets and gives full-quality data. The secondary PSP release zip
   path uses its palette textures (slightly lower color depth on a few large
@@ -227,14 +229,21 @@ a different compiler/toolchain need the expected hashes updated (or the
 
 ## Licensing
 
-This repository contains **no game assets, music, or generated game C++**.
+**GMX source license:** the bundled `gmx/` folder (and `Hotline Miami/gmx/` in
+the release zip) comes from
+**https://github.com/Pi0h1/HotlineMiami.gmx** at commit `d7dc510`. See that
+repository for the license and terms: it is **not open source**; use is
+permitted for recreational/educational purposes and free compiled
+distribution only, with no commercial use or compensation; Hotline Miami is
+copyright Dennaton Games and the source is used under those community terms.
+This project grants no additional license for the GMX source or game assets.
+
 The prebuilt binary shipped in release zips contains compiled translated game
-logic derived from the community game project plus the CC0/minimp3 decoder, and
-the first-run setup / preparation tools produce private data from assets you
-download separately. The upstream PSP project has **no LICENSE file**, and the
-community GameMaker source is **not open source** and is licensed for
-non-commercial use only. No public license is granted for this port's code; a
-public release requires permission from the `hotline-psp` author and
+logic derived from the GMX project plus the CC0/minimp3 decoder, and the
+first-run setup / preparation tools produce private `data/` from the bundled
+GMX (no prebuilt `data/` or generated game C++ is shipped). The upstream PSP
+project has **no LICENSE file**. No public license is granted for this port's
+code; a public release requires permission from the `hotline-psp` author and
 compliance with the game rights holders' terms.
 
 See [`NOTICE.md`](NOTICE.md) and [`LICENSES/`](LICENSES/) for provenance and

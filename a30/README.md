@@ -5,9 +5,12 @@ ARMv7 port of Hotline Miami for the Miyoo A30 (Allwinner A33, Mali-400,
 
 The port keeps the upstream PSP runtime read-only in `upstream/hotline-psp`
 (cloned separately) and keeps all A30-specific work here and under `spike/`.
-The package is data-free: game assets are converted from the player's own PSP
-release zip or GMX project on first launch, or from `data/gmx` on a PC with
-`prep.sh`.
+The package bundles the GMX project source in `gmx/` (from
+<https://github.com/Pi0h1/HotlineMiami.gmx> @ `d7dc510`; see that URL for the
+source/license terms) and copies it to `Hotline Miami/gmx/` in the release, so
+first-run setup works without a separate download. No prepared `data/` is
+shipped; `prep.sh` can also convert the GMX source on a PC, and an external
+PSP release zip is supported as a secondary fallback.
 
 ## Layout
 
@@ -17,8 +20,9 @@ release zip or GMX project on first launch, or from `data/gmx` on a PC with
 | `spike/gl/` | GLES2 renderer for the Mali-400 (`gfx_gles.cpp`, atlas exporter, host harness) |
 | `spike/a30/build_a30.sh` | Cross-builds `hotel-a30` and test binaries in `a30-toolchain:latest` |
 | `spike/a30/gate.sh` | ELF / GLIBC / FMA gate for the ARM binaries |
-| `a30/build.sh` | Builds the data-free package and `a30/dist/Hotline-a30.zip` |
-| `a30/tools/build_package.py` | Staging, ARM strip, gate, data-free checks and zip |
+| `gmx/` | Bundled GMX project source from Pi0h1/HotlineMiami.gmx @ `d7dc510` |
+| `a30/build.sh` | Builds the package and `a30/dist/Hotline-a30.zip` |
+| `a30/tools/build_package.py` | Staging, ARM strip, gate, generated-data checks and zip |
 | `a30/tools/test_package.sh` | End-to-end host test of the built package |
 | `a30/tools/test_first_run.sh` | Host test of the PSP-zip/folder and GMX extractors |
 | `a30/tools/build_mksongs_host.sh` | Builds the host OGG sample counter for `prep.sh` |
@@ -90,26 +94,27 @@ sh a30/tools/test_first_run.sh /path/to/HotlineMiami-PSP-v1.3.zip upstream/hotli
 
 1. verifies pinned inputs from `pins.env` (`spike/a30/bin/hotel-a30` and
    `spike/a30/bin/mksongs-host`);
-2. copies `a30/package/` (including all `LICENSES/*.txt`) and the bundled
-   prep tools from `spike/a30/`, `spike/gl/` and `upstream/hotline-psp/tools/`
-   into `a30/dist/A30PORTS/`;
+2. copies `a30/package/` (including all `LICENSES/*.txt`), the bundled prep
+   tools from `spike/a30/`, `spike/gl/` and `upstream/hotline-psp/tools/`, and
+   the tracked `gmx/` project into `a30/dist/A30PORTS/` (`Hotline Miami/gmx/`);
 3. strips `hotel-a30` with `a30-toolchain:latest` and runs the ELF/GLIBC gate;
-4. rejects game data (`data/`, `meta.bin`, `rooms.bin`, `gfx.bin`, `pix.bin`,
-   `sound.z`, `songs.txt`, OGG/WAV/MP3/GMX/GML), `__pycache__` and `.pyc` in
-   the staged tree/zip;
+4. rejects prepared data and generated files (`data/`, `meta.bin`,
+   `rooms.bin`, `gfx.bin`, `pix.bin`, `sound.z`, `songs.txt`, saves, logs,
+   MP3s), `__pycache__` and `.pyc` in the staged tree/zip;
 5. writes the deterministic `a30/dist/Hotline-a30.zip`.
 
-`test_package.sh` extracts the zip, checks permissions and syntax, runs
-`prep.sh` against `upstream/hotline-psp/data/gmx`, verifies the prepared data
-hashes, the 23 copied OGGs, temp cleanup and bad-input handling, checks that
-the launcher passes missing `data/` through to `hotel-a30`'s first-run setup,
-and runs `test_first_run.sh` for a GMX project (and a PSP release zip when
-`HOTLINE_PSP_ZIP` is set).
+`test_package.sh` extracts the zip, checks permissions/syntax and the bundled
+GMX source, runs `prep.sh` from the extracted package against its bundled
+`gmx/`, verifies the prepared data hashes, the 23 copied OGGs, temp cleanup
+and bad-input handling, checks that the launcher passes missing `data/`
+through to `hotel-a30`'s first-run setup, and runs `test_first_run.sh` for the
+GMX project (and a PSP release zip when `HOTLINE_PSP_ZIP` is set).
 
 ## 5. Install
 
 Extract `a30/dist/Hotline-a30.zip` (or the release asset `Hotline-a30.zip`)
-into `/mnt/SDCARD/Roms/A30PORTS/` and follow
+into `/mnt/SDCARD/Roms/A30PORTS/`; it includes `Hotline Miami/gmx/` for the
+on-device first-run setup. Follow
 [`package/README.md`](package/README.md):
 
 ```
@@ -117,12 +122,13 @@ A30PORTS/
   Hotline Miami.sh
   Hotline Miami/
     hotel-a30
+    gmx/               # bundled GMX source (Pi0h1/HotlineMiami.gmx @ d7dc510)
     data/              # prepared privately on first launch or with prep.sh
     ...
 ```
 
-The first launch converts the PSP release zip or GMX project placed in the
-game folder into `data/`. See [`package/README.md`](package/README.md) for
+The first launch converts the bundled GMX project (or any GMX project / PSP
+release zip placed in the game folder) into `data/`. See [`package/README.md`](package/README.md) for
 asset-source details, the PC-side `prep.sh` alternative, controls, files,
 troubleshooting and licensing.
 

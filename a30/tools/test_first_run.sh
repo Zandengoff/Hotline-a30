@@ -18,7 +18,7 @@ for arg in "$@"; do
 	fi
 done
 [ -n "$PSP_ZIP" ] || [ -z "${HOTLINE_PSP_ZIP:-}" ] || PSP_ZIP="$HOTLINE_PSP_ZIP"
-[ -n "$GMX_DIR" ] || GMX_DIR="$REPO/upstream/hotline-psp/data/gmx"
+[ -n "$GMX_DIR" ] || { [ -d "$REPO/gmx" ] && GMX_DIR="$REPO/gmx" || GMX_DIR="$REPO/upstream/hotline-psp/data/gmx"; }
 [ -d "$GMX_DIR" ] || GMX_DIR=""
 if [ -z "$PSP_ZIP" ] && [ -z "$GMX_DIR" ]; then
 	echo "usage: $0 [PSP-zip] [GMX-project-folder]" >&2; exit 1

@@ -1,16 +1,17 @@
 #!/bin/sh
-# End-to-end host test for the G4 data-free package.
+# End-to-end host test for the Hotline Miami A30 package.
 #   usage: sh a30/tools/test_package.sh
-# Extracts a30/dist/Hotline-a30.zip to a temp dir, runs Hotline Miami/.tools/prep.sh on the
-# vendored upstream/hotline-psp/data/gmx (default music dir), verifies G3/G1
-# output hashes, permissions, data-free checks and launcher error handling.
+# Extracts a30/dist/Hotline-a30.zip to a temp dir, checks the bundled GMX
+# source and license pointer, runs Hotline Miami/.tools/prep.sh on the bundled
+# gmx/ (default music dir), verifies G3/G1 output hashes, permissions,
+# generated-data checks and launcher behavior.
 # Uses numpy+Pillow from spike/pylibs when present (host only); cleans up.
 set -eu
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 A30="$(CDPATH= cd -- "$HERE/.." && pwd)"
 REPO="$(CDPATH= cd -- "$A30/.." && pwd)"
 ZIP="$A30/dist/Hotline-a30.zip"
-GMX="$REPO/upstream/hotline-psp/data/gmx"
+GMX="$REPO/gmx"
 . "$A30/pins.env"
 
 if [ ! -f "$ZIP" ]; then
@@ -38,13 +39,20 @@ check_size() {
 T="$(mktemp -d "${TMPDIR:-/tmp}/hotline-g4-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT HUP INT TERM
 
-echo "== [1/6] zip structure and data-free check =="
+echo "== [1/6] zip structure and generated-data check =="
 echo "zip: $ZIP ($(wc -c < "$ZIP" | tr -d ' ') bytes)"
-zipinfo -1 "$ZIP" | sort
-if zipinfo -1 "$ZIP" | grep -E '(^|/)data/|\.ogg$|\.wav$|\.gmx$|pix\.bin$|meta\.bin$|rooms\.bin$|gfx\.bin$|sound\.z$|songs\.txt$'; then
-	fail "zip contains data/asset/generated files"
+zipinfo -1 "$ZIP" | sort > "$T/ziplist"
+zipinfo -1 "$ZIP" | grep -v '^Hotline Miami/gmx/' | sort
+if grep -E '(^|/)data/|(^|/)(pix|meta|rooms|gfx)\.bin$|(^|/)sound\.z$|(^|/)songs\.txt$|(^|/)save\.dat$|(^|/)log(-prev)?\.txt$|(^|/)(save\.new|save\.bad)$|\.mp3$|\.pyc$' "$T/ziplist"; then
+	fail "zip contains prepared data/, generated files, MP3 or pyc"
 fi
-ok "zip has no data/, pix.bin, meta/rooms/gfx/sound/songs or OGG files"
+grep -qx 'Hotline Miami/gmx/HotlineMiami.project.gmx' "$T/ziplist" || fail "zip missing bundled GMX project"
+grep -qx 'Hotline Miami/gmx/README.md' "$T/ziplist" || fail "zip missing bundled GMX license/readme pointer"
+gmx_oggs=$(grep -c '^Hotline Miami/gmx/datafiles/.*\.ogg$' "$T/ziplist" || true)
+[ "$gmx_oggs" = "$EXPECT_OGG_COUNT" ] || fail "bundled GMX OGG count $gmx_oggs != $EXPECT_OGG_COUNT"
+grep -qx 'Hotline Miami/gmx/datafiles/songs.txt' "$T/ziplist" && fail "bundled GMX should not contain generated songs.txt"
+unzip -p "$ZIP" 'Hotline Miami/gmx/README.md' | grep -q 'https://github.com/Pi0h1/HotlineMiami.gmx' || fail "bundled GMX README missing Pi0h1 license URL"
+ok "zip includes GMX source ($gmx_oggs OGGs) and license pointer; no prepared data/, saves or generated C++"
 
 echo "== [2/6] extract + permissions =="
 mkdir -p "$T/pkg"
@@ -63,8 +71,10 @@ sh -n "$T/pkg/Hotline Miami/.tools/prep.sh" || fail "prep.sh syntax"
 file -b "$T/pkg/Hotline Miami/hotel-a30"
 ok "sh -n syntax OK for Hotline Miami.sh and prep.sh"
 
-echo "== [3/6] prep.sh end-to-end (vendored .gmx + default music dir) =="
-sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$GMX"
+echo "== [3/6] prep.sh end-to-end (bundled GMX + default music dir) =="
+PKG_GMX="$T/pkg/Hotline Miami/gmx"
+[ -f "$PKG_GMX/HotlineMiami.project.gmx" ] || fail "missing bundled GMX in extracted package"
+sh "$T/pkg/Hotline Miami/.tools/prep.sh" "$PKG_GMX"
 D="$T/pkg/Hotline Miami/data"
 check_size "$D/meta.bin" "$EXPECT_META_SIZE" meta.bin
 check_sha "$D/meta.bin" "$EXPECT_META_SHA256" meta.bin
@@ -83,9 +93,9 @@ ok "songs.txt $lines lines"
 oggs=$(find "$D/music" -maxdepth 1 -name '*.ogg' | wc -l | tr -d ' ')
 [ "$oggs" = "$EXPECT_OGG_COUNT" ] || fail "music OGG count $oggs != $EXPECT_OGG_COUNT"
 for f in "$D/music"/*.ogg; do
-	cmp -s "$f" "$GMX/datafiles/$(basename "$f")" || fail "OGG copied bytes differ: $f"
+	cmp -s "$f" "$PKG_GMX/datafiles/$(basename "$f")" || fail "OGG copied bytes differ: $f"
 done
-ok "$oggs OGGs copied byte-identical from $GMX/datafiles"
+ok "$oggs OGGs copied byte-identical from bundled gmx/datafiles"
 [ ! -e "$D/pix.bin" ] || fail "pix.bin still present in output"
 ok "no pix.bin in output"
 leftovers=$(find "$T/pkg" -name '.hotline-prep-*' -o -name '__pycache__' -o -name '*.pyc')
@@ -128,7 +138,7 @@ echo "== [6/6] first-run extraction (PSP zip and/or GMX project) =="
 if { [ -n "${HOTLINE_PSP_ZIP:-}" ] && [ -f "$HOTLINE_PSP_ZIP" ]; } || [ -f "$GMX/HotlineMiami.project.gmx" ]; then
 	sh "$HERE/test_first_run.sh" ${HOTLINE_PSP_ZIP:+"$HOTLINE_PSP_ZIP"} "$GMX"
 else
-	echo "SKIP: no PSP zip or upstream GMX project available"
+	echo "SKIP: no PSP zip or GMX project available"
 fi
 
 echo

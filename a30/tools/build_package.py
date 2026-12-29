@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build the data-free Hotline Miami A30 A30PORTS package.
+"""Build the Hotline Miami A30 A30PORTS package (including the GMX source).
 
 Assembles a30/dist/A30PORTS/{Hotline Miami.sh, Hotline Miami/...}, strips the ARM binary
 with a read-only a30-toolchain Docker invocation, runs the ELF/GLIBC gate,
-verifies no game data or generated C++ is included, and creates
+copies the bundled GMX project source (gmx/) into Hotline Miami/gmx/, verifies
+no prepared data/ or generated game C++ is included, and creates
 a30/dist/Hotline-a30.zip with deterministic ordering and Unix permissions.
 
 Outputs (only):
@@ -131,6 +132,22 @@ def copy_file(src, dst, mode=0o644):
     os.chmod(dst, mode)
 
 
+def copy_tree_normalized(src, dst):
+    """Copy a source tree (GMX project) with regular 0644 file modes."""
+    total = 0
+    for dp, dn, fn in os.walk(src):
+        dn.sort()
+        fn.sort()
+        rel = os.path.relpath(dp, src)
+        out = dst if rel == "." else os.path.join(dst, rel)
+        os.makedirs(out, exist_ok=True)
+        for f in fn:
+            shutil.copyfile(os.path.join(dp, f), os.path.join(out, f))
+            os.chmod(os.path.join(out, f), 0o644)
+            total += 1
+    return total
+
+
 def strip_arm_binary(src, dst, work_parent):
     """Copy src, strip with a read-only a30-toolchain container, write dst."""
     work = tempfile.mkdtemp(prefix="hotline-g4-strip-", dir=work_parent)
@@ -202,7 +219,11 @@ def make_zip(entries, zip_path):
         for rel, full in entries:
             mode = stat.S_IMODE(os.stat(full).st_mode)
             zi = zipfile.ZipInfo(rel, date_time=(2026, 12, 25, 0, 0, 0))
-            zi.compress_type = zipfile.ZIP_DEFLATED
+            # GMX PNG/OGG/WAV payloads are already compressed; store them
+            # directly to keep packaging fast.
+            store = (rel.startswith("Hotline Miami/gmx/") and
+                     os.path.splitext(rel)[1].lower() in (".png", ".ogg", ".wav"))
+            zi.compress_type = zipfile.ZIP_STORED if store else zipfile.ZIP_DEFLATED
             zi.create_system = 3  # Unix
             zi.external_attr = (stat.S_IFREG | mode) << 16
             with open(full, "rb") as f:
@@ -210,14 +231,14 @@ def make_zip(entries, zip_path):
 
 
 def verify_zip(zip_path, expected_entries):
+    gmx_prefix = "Hotline Miami/gmx/"
     forbidden_names = {
         "meta.bin", "rooms.bin", "gfx.bin", "pix.bin", "sound.z", "songs.txt",
         "save.dat", "save.new", "save.bad", "log.txt", "log-prev.txt",
-        "controls.txt", "HotlineMiami.project.gmx",
+        "controls.txt",
     }
-    forbidden_ext = (".ogg", ".wav", ".mp3", ".gmx", ".gml", ".save", ".sav",
-                     ".pyc", ".png", ".jpg", ".jpeg", ".qoi", ".ttf")
-    data_free_ok = True
+    forbidden_ext = (".mp3", ".save", ".sav", ".pyc", ".jpg", ".jpeg", ".qoi", ".ttf")
+    gmx_ext = (".gmx", ".gml", ".ogg", ".wav", ".png", ".md")
     with zipfile.ZipFile(zip_path, "r") as z:
         infos = z.infolist()
         names = [i.filename for i in infos]
@@ -226,35 +247,46 @@ def verify_zip(zip_path, expected_entries):
         if sorted(names) != sorted(n for n, _ in expected_entries):
             missing = set(n for n, _ in expected_entries) - set(names)
             extra = set(names) - set(n for n, _ in expected_entries)
-            fail("zip entry list mismatch (missing=%r extra=%r)" % (sorted(missing), sorted(extra)))
+            fail("zip entry list mismatch (missing=%r extra=%r)" % (sorted(missing)[:8], sorted(extra)[:8]))
         modes = {}
+        gmx_count = 0
         for i in infos:
             mode = (i.external_attr >> 16) & 0o7777
             modes[i.filename] = mode
             base = os.path.basename(i.filename)
             if i.filename.startswith("Hotline Miami/data/") or "/data/" in i.filename:
-                fail("data-free violation: zip contains %s" % i.filename)
-            if base in forbidden_names or i.filename.lower().endswith(forbidden_ext):
-                fail("data-free violation: zip contains %s" % i.filename)
-            if "__pycache__" in i.filename or i.filename.endswith(".pyc"):
+                fail("package contains prepared data/: %s" % i.filename)
+            if base in forbidden_names:
+                fail("package contains generated data/output file: %s" % i.filename)
+            if "__pycache__" in i.filename or base.endswith(".pyc"):
                 fail("zip contains Python cache file: %s" % i.filename)
-            if not (mode & 0o111):
-                continue
+            if i.filename.startswith(gmx_prefix):
+                gmx_count += 1
+                if not base.lower().endswith(gmx_ext):
+                    fail("unexpected file in bundled gmx/: %s" % i.filename)
+            elif base.lower().endswith((".ogg", ".wav", ".mp3", ".gmx", ".gml") +
+                                      (".png", ".jpg", ".jpeg", ".qoi", ".ttf")) or \
+                    base.lower().endswith(forbidden_ext):
+                fail("forbidden asset/source outside gmx/: %s" % i.filename)
+        for need in ("Hotline Miami/gmx/HotlineMiami.project.gmx",
+                     "Hotline Miami/gmx/datafiles/Release.ogg"):
+            if need not in names:
+                fail("zip missing bundled GMX source file %s" % need)
         for need_exec in ("Hotline Miami.sh", "Hotline Miami/.tools/prep.sh", "Hotline Miami/hotel-a30",
                           "Hotline Miami/.tools/mksongs-host"):
             if need_exec not in names:
                 fail("zip missing expected file %s" % need_exec)
             if modes[need_exec] & 0o111 == 0:
                 fail("zip lost executable bit on %s (mode %o)" % (need_exec, modes[need_exec]))
-        log("ZIP data-free check: PASS (%d entries, no data/, pix.bin, gfx.bin, OGGs, .gmx or game sources)" % len(infos))
+        log("ZIP check: PASS (%d entries; %d bundled GMX files; no prepared data/, saves or generated C++)"
+            % (len(infos), gmx_count))
         log("ZIP exec bits: Hotline Miami.sh=%04o Hotline Miami/.tools/prep.sh=%04o Hotline Miami/hotel-a30=%04o .tools/mksongs-host=%04o"
             % (modes["Hotline Miami.sh"], modes["Hotline Miami/.tools/prep.sh"], modes["Hotline Miami/hotel-a30"],
                modes["Hotline Miami/.tools/mksongs-host"]))
         return infos, modes
 
-
 def main():
-    log("== Hotline Miami A30 G4 data-free package build ==")
+    log("== Hotline Miami A30 package build (with bundled GMX source) ==")
     pins = load_pins(PINS_FILE)
     log("pins: %s" % os.path.relpath(PINS_FILE, REPO))
     log("image (read-only docker use): %s" % IMAGE)
@@ -273,7 +305,8 @@ def main():
     for doc in ("a30/package/README.md", "a30/package/NOTICE.md", "a30/package/Hotline.sh",
                 "a30/package/tools/prep.sh", "a30/package/licenses/stb_vorbis.txt",
                 "a30/package/licenses/stb_image.txt", "a30/package/licenses/minimp3.txt",
-                "a30/package/licenses/sdl2.zlib.txt", "a30/package/licenses/zlib.zlib.txt"):
+                "a30/package/licenses/sdl2.zlib.txt", "a30/package/licenses/zlib.zlib.txt",
+                "gmx/HotlineMiami.project.gmx", "gmx/README.md"):
         if not os.path.isfile(repo_path(doc)):
             fail("missing package source: %s" % doc)
 
@@ -314,6 +347,12 @@ def main():
     for rel, dst_rel, mode in BUNDLED_TOOLS:
         copy_file(repo_path(rel), os.path.join(STAGE, dst_rel), mode)
     copy_file(mks_src, os.path.join(STAGE, "Hotline Miami/.tools/mksongs-host"), 0o755)
+
+    # Bundle the GMX project source (Pi0h1/HotlineMiami.gmx @ d7dc510) so the
+    # release works on first launch without a separate asset download.
+    gmx_count = copy_tree_normalized(repo_path("gmx"), os.path.join(hot, "gmx"))
+    log("OK  bundled GMX source: %d files -> Hotline Miami/gmx/" % gmx_count)
+
     # Ensure no Python caches sneaked in from our sources.
     for dp, dn, fn in os.walk(STAGE):
         for d in list(dn):
@@ -335,7 +374,7 @@ def main():
         if r.returncode != 0:
             fail("spike/a30/gate.sh failed on stripped hotel-a30")
 
-    # 4. Collect entries, data-free sanity checks on tree -------------------
+    # 4. Collect entries, generated-data sanity checks on tree -------------
     entries = []
     for dp, dn, fn in os.walk(STAGE):
         dn.sort()
@@ -350,8 +389,14 @@ def main():
     for rel, full in entries:
         base = os.path.basename(rel)
         if base in ("meta.bin", "rooms.bin", "gfx.bin", "pix.bin", "sound.z", "songs.txt",
-                    "save.dat", "log.txt"):
+                    "save.dat", "log.txt", "log-prev.txt"):
             fail("game data/output file in package tree: %s" % rel)
+        if rel.startswith("Hotline Miami/gmx/"):
+            if base.lower().endswith(".pyc"):
+                fail("Python cache in gmx source tree: %s" % rel)
+            if not base.lower().endswith((".gmx", ".gml", ".ogg", ".wav", ".png", ".md")):
+                fail("unexpected file in gmx source tree: %s" % rel)
+            continue
         if base.lower().endswith((".ogg", ".wav", ".mp3", ".gmx", ".gml", ".pyc")):
             fail("forbidden asset/source in package tree: %s" % rel)
 
@@ -362,17 +407,24 @@ def main():
     zip_sha = sha256_file(ZIP_PATH)
     log("")
     log("== zip contents (%s) ==" % os.path.relpath(ZIP_PATH, REPO))
+    gmx_files = 0
+    gmx_bytes = 0
     for i in sorted(infos, key=lambda x: x.filename):
+        if i.filename.startswith("Hotline Miami/gmx/"):
+            gmx_files += 1
+            gmx_bytes += i.file_size
+            continue
         mode = (i.external_attr >> 16) & 0o7777
         sha = sha256_file(os.path.join(STAGE, i.filename))
         log("  %04o %10d  %s  %s" % (mode, i.file_size, sha[:16], i.filename))
+    log("  [Hotline Miami/gmx/] %d files, %d bytes (GMX source + assets)" % (gmx_files, gmx_bytes))
     log("")
     log("zip: %d bytes (%.2f MB), sha256 %s" % (zip_sz, zip_sz / 1e6, zip_sha))
-    if zip_sz > 6 * 1024 * 1024:
-        fail("zip unexpectedly large (%d bytes): data-free package should be a few MB" % zip_sz)
+    if zip_sz > 500 * 1024 * 1024:
+        fail("zip unexpectedly large (%d bytes)" % zip_sz)
     total_stage = sum(os.path.getsize(f) for _, f in entries)
     log("staged tree: %d files, %d bytes" % (len(entries), total_stage))
-    log("OK  data-free package ready: %s" % os.path.relpath(STAGE, REPO))
+    log("OK  package ready: %s" % os.path.relpath(STAGE, REPO))
     log("OK  zip ready: %s" % os.path.relpath(ZIP_PATH, REPO))
     write_log()
 
