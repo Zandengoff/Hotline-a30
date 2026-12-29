@@ -59,8 +59,9 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
   sound pack.
 - **Input**: analog stick movement, face-button aiming, R1 attack, L1
   pickup/throw, three layouts (Modern, Classic, D-Pad), and A30 prompt art.
-  Physical **A** also activates arrow-marked interaction points (and pauses
-  movement for that press).
+  Physical **A** also interacts with **arrow-marked objects** (floating arrow
+  points on phones, pickups, doors, exits, etc.) and pauses movement for that
+  press.
 - **Saves and clean exit**: atomic `save.dat`, rotated logs, clean return to
   spruceOS from Menu.
 - **First-run setup**: the release includes the GMX project in
@@ -150,7 +151,8 @@ shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 | Input | In game |
 | --- | --- |
 | Left analog stick | Move (Modern/D-Pad layouts: full 360°; Classic: 8-way walking). Aim follows movement unless you aim with the face buttons. |
-| A / B / X / Y | Aim in 8 directions by physical diamond position. A also activates arrow-marked interaction points (like R1; walking pauses for that A press), confirms/talks/restarts; B backs out/cancels. Prompts show A/B/X/Y badges. |
+| A / B / X / Y | Aim in 8 directions by physical diamond position. **A** also interacts with **arrow-marked objects** (floating arrow points on phones, pickups, doors, exits, etc.; like R1, walking pauses for that A press), confirms/talks/restarts; B backs out/cancels. Prompts show A/B/X/Y badges. |
+| A on arrow objects | Interact with the arrow-marked object (phones, pickups, doors, exits, etc.); movement pauses until A is released. |
 | R1 (or R2) | Attack / shoot; also finishes downed enemies. |
 | L1 (or L2) | Tap to pick up / throw a weapon; hold to look ahead (and strafe). |
 | D-pad up | Lock-on (hold in Classic, tap in Modern/D-Pad). |
