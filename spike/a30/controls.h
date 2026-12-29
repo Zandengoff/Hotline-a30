@@ -63,7 +63,7 @@ static bool a30AimHousePoints(Instance* me) {
     float d = k * 5.0f;
     for (int t = 0; t < n; t++) {
       if (!place_meeting(me, me, me->x + lengthdir_x((float)reach[t], d), me->y + lengthdir_y((float)reach[t], d), (float)ids[t])) continue;
-      me->v_dir = d;
+      me->v_dir = d; aimNow = d;
       rt_event(me, me, 6, 53);
       return true;
     }
@@ -88,7 +88,7 @@ static bool a30AimHousePoints(Instance* me) {
     for (int a = 0; a <= 60; a += 5) for (int sgn = 0; sgn < (a ? 2 : 1); sgn++) {
       float d = d0 + (sgn ? -a : a);
       if (!place_meeting(me, me, px + lengthdir_x((float)reach[tt], d), py + lengthdir_y((float)reach[tt], d), (float)ids[tt])) continue;
-      me->put(px, py); me->v_dir = d;
+      me->put(px, py); me->v_dir = d; aimNow = d;
       rt_event(me, me, 6, 53);
       me->put(ox, oy);
       for (Instance* c : rt_group(me->v_my_id)) if (!c->dead && c->object_index == obj("objPhoneConversation")) c->put(ox, oy);
@@ -119,14 +119,15 @@ static bool a30AimPhonePoints(Instance* me) {
   }
   if (!ph) return false;
   float ox = me->x, oy = me->y, od = me->v_dir;
+  float ad = point_direction(ox, oy, ph->x, ph->y);
+  aimNow = ad;
   if ((int)ph->object_index == PIMPPHONE) {
     me->put(ph->x, ph->y - 32.0f);
     rt_event(ph, ph, 6, 53);
     me->put(ox, oy);
   } else {
-    float d = point_direction(ox, oy, ph->x, ph->y);
-    me->v_dir = d;
-    me->put(ph->x + lengthdir_x(12, d - 180.0f), ph->y + lengthdir_y(12, d - 180.0f));
+    me->v_dir = ad;
+    me->put(ph->x + lengthdir_x(12, ad - 180.0f), ph->y + lengthdir_y(12, ad - 180.0f));
     rt_event(ph, ph, 6, 53);
     me->put(ox, oy);
     me->v_dir = od;
@@ -252,8 +253,12 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
     } else ex = ey = 0;
   }
   in.key[16] = b(P_LEFT); in.key[27] = b(P_START) || pauseNow; in.key['R'] = b(P_SELECT) || (dead && b(P_CROSS));      // the game asks whether the player is dead
+  bool houseSeq = me->object_index == HOUSE || me->object_index == BIKERHOUSE, activated = false;
+  if (aPress || (houseSeq && aPhys && !a30ActHold)) {      // A also activates points; it is interaction, not aim-right, when it does
+    if (a30ActivatePoints(me)) a30ActHold = true, activated = true;
+  }
   // ---- aim
-  int ax = b(P_CIRCLE) - b(P_SQUARE), ay = b(P_TRIANGLE) - b(P_CROSS); static int px, py, held; if (ax && ay || !ax && !ay || !(px && py) || ++held > 4) px = ax, py = ay, held = 0;      // letting go of a diagonal: the two buttons never leave together, so the first 4 steps keep it
+  int ax = (b(P_CIRCLE) && !activated) - b(P_SQUARE), ay = b(P_TRIANGLE) - b(P_CROSS); static int px, py, held; if (ax && ay || !ax && !ay || !(px && py) || ++held > 4) px = ax, py = ay, held = 0;      // letting go of a diagonal: the two buttons never leave together, so the first 4 steps keep it
   bool face = ax || ay, frozen = !face && S.hold && b(P_L); static bool kept; kept = face || (kept && owed);      // kept: a shot still owed goes where the face buttons aimed, not where the stick walks
   float want = aim; if (face) want = std::atan2((float)py, (float)px) * 57.29578f; else if (moving && !frozen && !kept) want = std::atan2(-sy, sx) * 57.29578f;
   float d = std::fmod(want - aim + 540, 360.0f) - 180; aim += face || (S.snap && std::fabs(d) >= S.snap) ? d : d * .4f;
@@ -289,10 +294,6 @@ static void padToInput(unsigned buttons, int lx, int ly, Input& in) {
   else {                                                        // the game acts when its button is let go (the biker's knife: when it goes down). An attack in these two steps would forbid it: with R held nothing was ever thrown
     if (b(P_L)) lHeld++; else { if (lHeld && lHeld <= S.hold) lWait = std::max(S.keep, 2); lHeld = 0; } if (lHeld > S.hold) in.key[16] = true;
     if (lSent) lSent = in.button[1] = false; else if (lWait > 0) { lWait--; if (ready) in.button[2] = lSent = true, lWait = 0, in.button[1] = false; }
-  }
-  bool houseSeq = me->object_index == HOUSE || me->object_index == BIKERHOUSE;
-  if (aPress || (houseSeq && aPhys && !a30ActHold)) {      // A button also activates points; in house sequences a held A catches the phone as the player walks up
-    if (a30ActivatePoints(me)) a30ActHold = true;
   }
   if (a30ActHold) {                                   // no walking for that activation press
     in.key['W'] = in.key['S'] = in.key['A'] = in.key['D'] = false;
