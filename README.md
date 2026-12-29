@@ -138,6 +138,11 @@ artwork is left untouched).
 
 ## Controls
 
+The title-screen Controls page has three layouts: **Modern** (default on first
+run, aim assist on), **Classic**, and **D-Pad**. L2/R2 are alternates for
+L1/R1. Optional tuning (`assist`, deadzone, timing thresholds) can be placed in
+`Hotline Miami/controls.txt` next to the binary.
+
 Physical face-button diamond: **X up, Y left, A right, B down**. L1/R1
 shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 
@@ -153,11 +158,6 @@ shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 | Start | Pause menu. |
 | Select | Restart after death (A also restarts when dead). |
 | Menu | Quit cleanly to the launcher/spruceOS. |
-
-The title-screen Controls page has three layouts: **Modern** (default on first
-run, aim assist on), **Classic**, and **D-Pad**. L2/R2 are alternates for
-L1/R1. Optional tuning (`assist`, deadzone, timing thresholds) can be placed in
-`Hotline Miami/controls.txt` next to the binary.
 
 ## Build from source
 
