@@ -33,9 +33,8 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
   license/terms are at that repository) is bundled in `gmx/` and in the
   release package under `Hotline Miami/gmx/`, so first-run setup works
   without a separate asset download.
-- **No prebuilt `data/` or generated game C++ is shipped.** The release
-  contains the stripped A30 binary and the GMX source; `data/` is generated
-  privately on first launch (or with PC `prep.sh`). The PSP project
+- The release contains the stripped A30 binary and the GMX source; `data/`
+  is generated privately on first launch (or with PC `prep.sh`). The PSP project
   (**https://github.com/jorgechavezxyz/hotline-psp**) is the runtime build
   source and hosts the original PSP port.
 - The PSP runtime is kept read-only in `upstream/hotline-psp` (cloned
@@ -70,7 +69,7 @@ PSP port, [jorgechavezxyz/hotline-psp](https://github.com/jorgechavezxyz/hotline
   `Hotline Miami/gmx/`; on first launch the A30 converts it into the private
   `data/` directory with a progress screen over a collage of the game's mask
   portraits, using the original PNG/OGG/WAV assets for full-quality data.
-- **Self-contained package, no prepared data**: prebuilt stripped ARMv7
+- **Self-contained package**: prebuilt stripped ARMv7
   binary, launcher, bundled GMX source, and on-device first-run setup.
 
 Technical notes and verified results: [`docs/A30.md`](docs/A30.md) ·
@@ -168,9 +167,9 @@ shoulders, L2/R2 triggers, D-pad, Start, Select, Menu.
 - The Mali-400 is OpenGL ES 2.0 only; some rotated pixel-art sampling shimmer
   may remain, and the credits glow uses a reduced-resolution layer by default
   to hold 60 fps.
-- No prepared `data/` is bundled: the release includes the GMX source and
-  generates `data/` privately on first launch (or with PC `prep.sh`). The
-  bundled GMX source and assets are under the Pi0h1 repository terms
+- The release includes the GMX source and generates `data/` privately on first
+  launch (or with PC `prep.sh`). The bundled GMX source and assets are under the
+  Pi0h1 repository terms
   (non-commercial; see **https://github.com/Pi0h1/HotlineMiami.gmx**).
 - The GMX source (bundled, or PC `prep.sh` from `data/gmx`) uses the original
   PNG/OGG assets and gives full-quality data.
@@ -204,8 +203,7 @@ This project grants no additional license for the GMX source or game assets.
 
 The prebuilt binary shipped in release zips contains compiled translated game
 logic derived from the GMX project, and the first-run setup / preparation
-tools produce private `data/` from the bundled GMX (no prebuilt `data/` or
-generated game C++ is shipped).
+tools produce private `data/` from the bundled GMX.
 
 See [`NOTICE.md`](NOTICE.md) and [`LICENSES/`](LICENSES/) for provenance and
 third-party license texts. This is engineering provenance, not legal advice.

@@ -4,10 +4,9 @@ This repository contains the Miyoo A30 port source, build scripts and package
 tooling, plus the **GMX project source** in `gmx/` (and in the release package
 under `Hotline Miami/gmx/`). The GMX source is from
 **<https://github.com/Pi0h1/HotlineMiami.gmx>** at commit `d7dc510`; see that
-repository for its license/terms (it is **not open source**). No prepared
-`data/` files, save files, or generated game C++ sources are included: the A30
-binary converts the bundled GMX source on first run, and PC `prep.sh` can also
-convert it offline.
+repository for its license/terms (it is **not open source**). The A30 binary
+converts the bundled GMX source on first run, and PC `prep.sh` can also convert
+it offline.
 
 *Hotline Miami* — Copyright 2012 Dennaton Games. All rights reserved.
 Published by Devolver Digital. *Hotline Miami* and related names/logos/assets
@@ -31,9 +30,8 @@ or the Hotline Miami community source maintainers.
 
 ## What is and is not in this repository
 
-- **Not included:** prepared `data/` files (`meta.bin`, `rooms.bin`, `gfx.bin`,
-  `pix.bin`, `sound.z`, `songs.txt`), generated game C++ sources, release
-  binaries in the git tree, or save files.
+- **Not included:** generated game C++ sources, release binaries in the git
+  tree, or save files.
 - **Included:** A30 port source and build scripts; package tooling, launcher,
   documentation and third-party license notices; and the bundled GMX project
   source (`gmx/`, copied to `Hotline Miami/gmx/` in the release zip), which
@@ -79,7 +77,7 @@ or the Hotline Miami community source maintainers.
 
 - Source: **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4`, commit `d7dc510`), included as `gmx/` and in the release at `Hotline Miami/gmx/`.
 - License/terms: **https://github.com/Pi0h1/HotlineMiami.gmx** (see its README; not open source, non-commercial, copyright Dennaton Games). No separate license text is granted by this port.
-- Includes the game's GameMaker project code, sprites, backgrounds, fonts, rooms, sound effects/WAVs and OGG music; prepared `data/` is never shipped.
+- Includes the game's GameMaker project code, sprites, backgrounds, fonts, rooms, sound effects/WAVs and OGG music.
 
 
 ### SDL2 and zlib

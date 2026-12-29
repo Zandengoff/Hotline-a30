@@ -4,9 +4,8 @@ An unofficial, **private/personal** port of *Hotline Miami* to the Miyoo A30
 (ARMv7, Mali-400 GLES2, spruceOS). The package ships the A30 port binary,
 launcher, PC-side preparation tools and the bundled **GMX project source**
 (`Hotline Miami/gmx/`, from **https://github.com/Pi0h1/HotlineMiami.gmx** at
-commit `d7dc510`). It contains **no prepared `data/` files, saves, or generated
-game C++**: the game's `data/` folder is generated privately on first launch
-from the bundled GMX source (or with PC `prep.sh`).
+commit `d7dc510`). The game's `data/` folder is generated privately on first
+launch from the bundled GMX source (or with PC `prep.sh`).
 
 **License pointer:** the bundled GMX source and its game assets/music are
 governed by the terms of **https://github.com/Pi0h1/HotlineMiami.gmx** (not
@@ -43,10 +42,10 @@ Hotline Miami/
   gmx/                     bundled GMX source from Pi0h1/HotlineMiami.gmx @ d7dc510
   README.md                this file
   NOTICE.md, LICENSES/     notices and third-party license texts
-  data/                    NOT created by the zip; prepared on device or PC
+  data/                    prepared on device or PC
 ```
 
-`data/` after preparation (all derived from **your** input, never shipped):
+`data/` after preparation (all derived from **your** input):
 
 ```
 Hotline Miami/data/

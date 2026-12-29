@@ -1,7 +1,6 @@
 # Notices, provenance and licenses
 
-This package contains **no prepared `data/` files, saves, or generated game C++
-source files**, but it **does include the GMX project source** in
+This package **includes the GMX project source** in
 `Hotline Miami/gmx/` (the GameMaker: Studio 1.4 source and its sprites, sounds
 and OGG music from **https://github.com/Pi0h1/HotlineMiami.gmx** at commit
 `d7dc510`). **License pointer:** see
@@ -35,8 +34,7 @@ Devolver Digital, or the Hotline Miami community source maintainers.
 
 ## What is and is not in this package
 
-- **Not included:** prepared `data/` files (`meta.bin`, `rooms.bin`, `gfx.bin`,
-  `pix.bin`, `sound.z`, `songs.txt`), generated C++ sources, or save files.
+- **Not included:** generated C++ sources or save files.
 - **Included:** launcher `Hotline Miami.sh`; stripped prebuilt `hotel-a30`;
   PC-side `prep.sh` + `.tools/` (including a compiled x86_64 Linux
   `mksongs-host` binary, ~94 KB); documentation and license notices

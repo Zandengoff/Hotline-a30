@@ -8,7 +8,7 @@
 #       data/                                 PRIVATE data prepared either by
 #                                             the first-run setup on the A30
 #                                             from the bundled GMX source, or
-#                                             on a PC with prep.sh (never shipped)
+#                                             on a PC with prep.sh
 #       README.md, NOTICE.md, LICENSES/, prep.sh, .tools/
 #
 # Start it from the spruceOS menu (or through the build-test harness, which

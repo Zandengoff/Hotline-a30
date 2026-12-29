@@ -8,8 +8,8 @@ The port keeps the upstream PSP runtime read-only in `upstream/hotline-psp`
 The package bundles the GMX project source in `gmx/` (from
 <https://github.com/Pi0h1/HotlineMiami.gmx> @ `d7dc510`; see that URL for the
 source/license terms) and copies it to `Hotline Miami/gmx/` in the release, so
-first-run setup works without a separate download. No prepared `data/` is
-shipped; `prep.sh` can also convert the GMX source on a PC.
+first-run setup works without a separate download; `prep.sh` can also convert
+the GMX source on a PC.
 
 ## Layout
 
