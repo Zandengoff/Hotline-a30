@@ -32,12 +32,20 @@ release zip or GMX project on first launch, or from `data/gmx` on a PC with
 - Python 3.8+ with `numpy` and `Pillow` for `prep.sh` / asset export
 - Docker with the shared **`a30-toolchain:latest`** image (GCC 13.3 ARMv7
   hard-float toolchain, A30 root filesystem, SDL2 headers, buster sysroot)
-- The upstream PSP project checkout:
+- The upstream PSP project checkout (used as the read-only runtime and
+  asset source for the build):
 
 ```sh
 git clone https://github.com/jorgechavezxyz/hotline-psp upstream/hotline-psp
 git -C upstream/hotline-psp checkout 12466cd
 ```
+
+For player downloads, the primary asset source is the GMX project
+<https://github.com/Pi0h1/HotlineMiami.gmx> (`Source/GameMaker Studio 1.4/`
+at `d7dc510`, mirrored at
+<https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>); the
+secondary source is the PSP release zip at
+<https://github.com/jorgechavezxyz/hotline-psp/releases>.
 
 ## 2. Build the A30 binary
 

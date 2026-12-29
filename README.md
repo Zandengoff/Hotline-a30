@@ -81,32 +81,42 @@ Technical notes and verified results: [`docs/A30.md`](docs/A30.md)
 | | |
 | --- | --- |
 | Game | Hotline Miami (original game assets) |
-| Asset source | <https://github.com/jorgechavezxyz/hotline-psp> (`data/gmx/` or a PSP release zip) |
-| Tested revision | `12466cd` (`data/gmx/HotlineMiami.project.gmx`; community source `Pi0h1/HotlineMiami.gmx` @ `d7dc510`) |
+| Primary asset source (GMX) | **<https://github.com/Pi0h1/HotlineMiami.gmx>** (`Source/GameMaker Studio 1.4/`, tested commit `d7dc510`; also mirrored at <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>) |
+| Secondary asset source (PSP release zip) | <https://github.com/jorgechavezxyz/hotline-psp/releases> (`HotlineMiami-PSP-v1.3.zip`) |
 | Device | Miyoo A30 running spruceOS |
-| Storage | SD card with `/mnt/SDCARD/Roms/A30PORTS/`; about 300 MB free for the PSP zip path or 600 MB free for the GMX path during first-run setup |
+| Storage | SD card with `/mnt/SDCARD/Roms/A30PORTS/`; about 600 MB free for the GMX path or 300 MB free for the PSP zip path during first-run setup |
 
 1. Download `Hotline-a30.zip` from this repository's
    [Releases](https://github.com/Zandengoff/hotline-a30/releases).
-2. Get one asset source from <https://github.com/jorgechavezxyz/hotline-psp>:
-   - the **PSP release zip** (`HotlineMiami-PSP-v1.3.zip`, or its extracted
-     `PSP/GAME/HOTLINE/data/` folder); **or**
-   - the **GMX project folder** (`data/gmx`, containing
-     `HotlineMiami.project.gmx`, `sprites/`, `background/`, `fonts/`,
-     `rooms/`, `objects/`, `sound/` and `datafiles/*.ogg`).
+2. Download the **GMX source (primary, full-quality)** from
+   **https://github.com/Pi0h1/HotlineMiami.gmx** at commit `d7dc510`; the
+   project folder is `Source/GameMaker Studio 1.4/` inside that repository
+   (the same folder is mirrored at
+   <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>).
+   It contains `HotlineMiami.project.gmx`, `sprites/`, `background/`,
+   `fonts/`, `rooms/`, `objects/`, `sound/` and `datafiles/*.ogg`.
+   **Secondary alternative:** download the **PSP release zip**
+   `HotlineMiami-PSP-v1.3.zip` from
+   <https://github.com/jorgechavezxyz/hotline-psp/releases> (or use its
+   extracted `PSP/GAME/HOTLINE/data/` folder).
 3. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
 4. Copy the asset source into `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/`:
-   - `HotlineMiami-PSP-v1.3.zip` (it may also sit next to the game folder in
-     `A30PORTS/`), or its extracted `PSP/GAME/HOTLINE/data/` folder; **or**
-   - the GMX project folder (for example `Hotline Miami/HotlineMiami.gmx/` or
-     `Hotline Miami/gmx/`), its contents directly in `Hotline Miami/`
-     (`HotlineMiami.project.gmx` + `sprites/` ...), or a `hotline-psp/`
-     checkout so `Hotline Miami/hotline-psp/data/gmx/` exists.
+   - **Primary (GMX):** copy the GMX project folder (for example
+     `Hotline Miami/HotlineMiami.gmx/` or `Hotline Miami/gmx/`, containing
+     `HotlineMiami.project.gmx` at its root), its contents directly in
+     `Hotline Miami/`, or a `hotline-psp/` checkout so
+     `Hotline Miami/hotline-psp/data/gmx/` exists.
+   - **Secondary (PSP zip):** copy `HotlineMiami-PSP-v1.3.zip` (it may also
+     sit next to the game folder in `A30PORTS/`), or its extracted
+     `PSP/GAME/HOTLINE/data/` folder.
 5. Launch **Hotline Miami** from **Games → Ports** in spruceOS. The first-run
    setup screen converts the source into `Hotline Miami/data/` (A30 prompt
-   badges, title wordmark, GLES2 atlas, rooms, sounds and music). This takes
-   several minutes; do not power off while it runs. Later launches skip setup
-   and `save.dat` is preserved. The asset source can be deleted afterwards.
+   badges, title wordmark, GLES2 atlas, rooms, sounds and music). **GMX is the
+   primary and preferred source** when both are present; it gives full-quality
+   PNG/OGG data, while the PSP zip is the smaller secondary fallback using
+   palette textures and MP3s. This takes several minutes; do not power off
+   while it runs. Later launches skip setup and `save.dat` is preserved. The
+   asset source can be deleted afterwards.
 
 Expected layout:
 
@@ -192,10 +202,10 @@ a different compiler/toolchain need the expected hashes updated (or the
 - The package is data-free: you must obtain the PSP release zip or `data/gmx`
   from the original PSP project and prepare `data/` (on-device first-run
   setup or PC `prep.sh`) before playing.
-- First-run setup from the PSP release uses its palette textures (slightly
-  lower color depth on a few large sprites) and MP3 music; first-run setup
-  from a GMX project (or PC `prep.sh` from `data/gmx`) uses the original
-  PNG/OGG assets and gives the full-quality data.
+- The primary GMX source (or PC `prep.sh` from `data/gmx`) uses the original
+  PNG/OGG assets and gives full-quality data. The secondary PSP release zip
+  path uses its palette textures (slightly lower color depth on a few large
+  sprites) and MP3 music.
 - Not tested on A30 operating systems other than spruceOS.
 
 ## Upstream and credits

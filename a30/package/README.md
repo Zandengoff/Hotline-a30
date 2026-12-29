@@ -4,9 +4,9 @@ An unofficial, **private/personal** port of *Hotline Miami* to the Miyoo A30
 (ARMv7, Mali-400 GLES2, spruceOS). The package itself is **data-free**: it
 ships the A30 port binary and preparation tools, but **no game assets, music,
 or generated game C++**. You prepare the private game data either on the A30
-at first launch from the Hotline Miami PSP release zip or a GMX source
-project, or on a PC from your own copy of the original game assets downloaded
-from the PSP project
+at first launch from the primary GMX source project or the secondary PSP
+release zip, or on a PC from your own copy of the original game assets
+downloaded from the PSP project
 (<https://github.com/jorgechavezxyz/hotline-psp>).
 
 See `NOTICE.md` and `LICENSES/` for licensing and provenance. Do not share
@@ -62,55 +62,59 @@ path creates it only in a temporary folder and drops it.
 
 ## First-run setup on the A30 (recommended, no PC needed for data)
 
-The game needs the Hotline Miami assets. The on-device first-run setup can
-read **either**:
+The game needs the Hotline Miami assets. Use either:
 
-- **the PSP release zip** (or its extracted `PSP/GAME/HOTLINE/data/` folder),
-  from **https://github.com/jorgechavezxyz/hotline-psp/releases** — tested
-  with `HotlineMiami-PSP-v1.3.zip`; this path copies the PSP MP3 music and
-  converts the PSP's compressed palette textures; **or**
-- **the GMX source project** (`HotlineMiami.gmx` / `data/gmx` from
-  `https://github.com/jorgechavezxyz/hotline-psp`), i.e. the folder containing
-  `HotlineMiami.project.gmx` with `sprites/`, `background/`, `fonts/`,
-  `rooms/`, `objects/`, `sound/audio/` and `datafiles/*.ogg`. This path decodes
-  the original PNGs, OGG music, WAV sound effects and room XML on-device and
-  produces the same full-quality data as PC `prep.sh` (apart from a tiny
-  anti-aliasing difference in the generated title wordmark).
+- **Primary — GMX source project:** download from
+  **https://github.com/Pi0h1/HotlineMiami.gmx** (tested commit `d7dc510`);
+  the project folder is `Source/GameMaker Studio 1.4/` and contains
+  `HotlineMiami.project.gmx`, `sprites/`, `background/`, `fonts/`, `rooms/`,
+  `objects/`, `sound/audio/` and `datafiles/*.ogg`. The same folder is
+  mirrored at <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>.
+  This is the **preferred** first-run source: it decodes the original PNGs,
+  WAVs and OGG music on-device and produces full-quality data (matching PC
+  `prep.sh`, apart from a tiny anti-aliasing difference in the generated title
+  wordmark).
+- **Secondary — PSP release zip:** download `HotlineMiami-PSP-v1.3.zip` from
+  <https://github.com/jorgechavezxyz/hotline-psp/releases>, or use its
+  extracted `PSP/GAME/HOTLINE/data/` folder. This smaller fallback copies the
+  PSP MP3 music and converts the PSP's compressed palette textures.
 
 Steps:
 
 1. Extract `Hotline-a30.zip` into `/mnt/SDCARD/Roms/A30PORTS/`.
 2. Put one asset source inside `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/`:
-   - copy `HotlineMiami-PSP-v1.3.zip` into that folder (the zip may also sit
-     in `/mnt/SDCARD/Roms/A30PORTS/` next to the game folder), or unzip it and
-     leave its `PSP/GAME/HOTLINE/data/` folder inside the game folder; **or**
-   - copy the complete GMX project folder into it, e.g.
-     `Hotline Miami/HotlineMiami.gmx/` (or `Hotline Miami/gmx/`, or copy
-     `hotline-psp/` so `Hotline Miami/hotline-psp/data/gmx/` exists), or put
-     `HotlineMiami.project.gmx` with its sibling folders directly in
-     `Hotline Miami/`. The project must include `datafiles/*.ogg` (the `.ogg`
-     songs are also in the PSP project's `data/gmx/datafiles/`).
+   - **Primary (GMX):** copy the complete GMX project folder into it, e.g.
+     `Hotline Miami/HotlineMiami.gmx/` or `Hotline Miami/gmx/` (the folder
+     containing `HotlineMiami.project.gmx` and `datafiles/*.ogg`), or copy
+     `HotlineMiami.project.gmx` with its sibling folders directly into
+     `Hotline Miami/`, or a `hotline-psp/` checkout so
+     `Hotline Miami/hotline-psp/data/gmx/` exists. If you downloaded the ZIP
+     of `Pi0h1/HotlineMiami.gmx`, use its
+     `Source/GameMaker Studio 1.4/` folder contents; **or**
+   - **Secondary (PSP zip):** copy `HotlineMiami-PSP-v1.3.zip` into that
+     folder (it may also sit in `/mnt/SDCARD/Roms/A30PORTS/` next to the game
+     folder), or unzip it and leave its `PSP/GAME/HOTLINE/data/` folder inside
+     `Hotline Miami/`.
 3. Launch **Hotline Miami** from **Games → Ports** in spruceOS.
 4. On a first launch with missing `data/`, the game starts a **first-run
-   setup** screen and prefers the GMX project when present (full-quality OGG
-   path), otherwise the PSP release zip/folder (MP3 path). It writes your
-   private `Hotline Miami/data/` via a temporary folder and then renames it
-   into place. This takes a few minutes on the A30; do not power off while the
-   progress bar is moving. Roughly 300 MB free is needed for the PSP zip path
-   and roughly 600 MB during the GMX path (source project plus temporary and
-   final data; the finished GMX/PC data is about 239 MB with the full
-   soundtrack).
+   setup** screen and prefers the GMX project when both sources are present,
+   otherwise uses the PSP release zip/folder. It writes your private
+   `Hotline Miami/data/` via a temporary folder and then renames it into
+   place. This takes a few minutes on the A30; do not power off while the
+   progress bar is moving. Roughly 600 MB free is needed during the full GMX
+   path (source plus temporary/final data; finished GMX/PC data is about
+   239 MB with the full soundtrack), or roughly 300 MB for the PSP zip path.
 5. When setup completes the game continues straight to the title screen.
    Later launches skip extraction and use `data/` directly. The source zip or
    GMX folder is left untouched and can be deleted after setup if you like.
 
 First-run setup preserves `save.dat`, leaves existing files such as
 `controls.txt` alone, and if the source is missing or damaged shows an error
-screen without leaving a partial `data/` folder. The PSP path copies the PSP
-release's MP3 music (`minimp3` decoder in the binary) and palette textures;
-the GMX path copies the original OGG songs, encodes `sound/audio/*.wav` into
-`sound.z`, and builds `meta.bin`/`gfx.bin`/`rooms.bin` from the project XML and
-PNGs (original PNG colour depth, A30 prompt badges/title wordmark).
+screen without leaving a partial `data/` folder. The GMX path copies the
+original OGG songs, encodes `sound/audio/*.wav` into `sound.z`, and builds
+`meta.bin`/`gfx.bin`/`rooms.bin` from the project XML and PNGs (original PNG
+colour depth, A30 prompt badges/title wordmark). The PSP path copies the PSP
+release's MP3 music (`minimp3` decoder in the binary) and palette textures.
 
 ## PC-side preparation from `data/gmx` (alternative, full-quality path)
 
@@ -128,9 +132,11 @@ PNGs (original PNG colour depth, A30 prompt badges/title wordmark).
 
 Inputs you supply (read-only, never modified or bundled):
 
-- the game assets from the original PSP project:
-  **https://github.com/jorgechavezxyz/hotline-psp** — clone/download it and
-  use its `data/gmx` folder (tested revision `12466cd`). It contains
+- the game assets: the GMX source is available from
+  **https://github.com/Pi0h1/HotlineMiami.gmx** (`Source/GameMaker Studio 1.4`
+  at `d7dc510`) or mirrored in the original PSP project
+  **https://github.com/jorgechavezxyz/hotline-psp** (`data/gmx` at tested
+  revision `12466cd`). The project folder contains
   `HotlineMiami.project.gmx`, `objects/`, `scripts/`, `sprites/`, `rooms/`,
   `fonts/`, `background/`, `sound/audio/`, and the original `.ogg` songs in
   `datafiles/`;
@@ -188,10 +194,10 @@ itself: launch from spruce, or through the project's build-test harness
 (which stops MainUI first and restores it after exit). Do not start it from
 a shell while MainUI is running.
 
-If `data/` is missing, `hotel-a30` enters first-run setup: it uses a GMX
-project or PSP release zip/folder if present, otherwise shows an error screen
-explaining what to copy. The launcher itself only checks that the game folder
-and executable exist.
+If `data/` is missing, `hotel-a30` enters first-run setup: it prefers a GMX
+project (primary, full-quality), then falls back to a PSP release zip/folder
+(secondary), otherwise shows an error screen explaining what to copy. The
+launcher itself only checks that the game folder and executable exist.
 
 ## Controls (A30)
 
@@ -264,14 +270,16 @@ Other behavior:
 
 ## Troubleshooting
 
-- **First-run setup fails: no game assets found** — put the PSP release zip
-  (`HotlineMiami-PSP-v*.zip`, e.g. `HotlineMiami-PSP-v1.3.zip`) from
-  <https://github.com/jorgechavezxyz/hotline-psp/releases> into
-  `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (or its extracted
-  `PSP/GAME/HOTLINE/data/` folder), **or** copy the GMX project folder
-  containing `HotlineMiami.project.gmx` and `datafiles/*.ogg` there, then
-  launch again. Alternatively prepare `data/` on a PC with `prep.sh` from the
-  PSP project's `data/gmx`.
+- **First-run setup fails: no game assets found** — copy the primary GMX
+  project folder from <https://github.com/Pi0h1/HotlineMiami.gmx>
+  (`Source/GameMaker Studio 1.4`, or its mirror at
+  <https://github.com/jorgechavezxyz/hotline-psp/tree/12466cd/data/gmx>) into
+  `/mnt/SDCARD/Roms/A30PORTS/Hotline Miami/` (it must contain
+  `HotlineMiami.project.gmx` and `datafiles/*.ogg`). Alternatively use the
+  secondary PSP release zip `HotlineMiami-PSP-v*.zip` from
+  <https://github.com/jorgechavezxyz/hotline-psp/releases> (or its extracted
+  `PSP/GAME/HOTLINE/data/` folder). Then launch again, or prepare `data/` on a
+  PC with `prep.sh` from the GMX project.
 - **"data is missing"** — the game/launcher reports which files are absent;
   either let first-run setup run with a PSP release zip present, or run
   `prep.sh` on the PC and make sure `Hotline Miami/data/{meta.bin,rooms.bin,gfx.bin,sound.z,music/songs.txt}`
